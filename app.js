@@ -15,11 +15,13 @@ import {
   setDoc,
   getDoc,
   collection,
+  getDocs,
   query,
   where,
-  getDocs,
   updateDoc,
-  serverTimestamp
+  addDoc,
+  serverTimestamp,
+  orderBy
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Firebase configuration
@@ -38,37 +40,97 @@ const PRESIDENT_UID = 'x9FUnF9an0PxXM6TjSbJrWnad8w2';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-
 const $ = id => document.getElementById(id);
 
-const authBox = $('auth');
-const dash = $('dashboard');
-const notice = $('notice');
+let currentMember = null;
+let currentIsAdmin = false;
+let allMembers = [];
+let allPayments = [];
+let allPositions = [];
+let selectedMemberId = null;
+
+const categories = {
+  lifetime: 'আজীবন সদস্য',
+  permanent: 'স্থায়ী সদস্য',
+  associate: 'সহযোগী সদস্য'
+};
+
+const defaultPositions = [
+  'সভাপতি',
+  'সাধারণ সম্পাদক',
+  'সাংগঠনিক সম্পাদক',
+  'অর্থ সম্পাদক',
+  'দফতর সম্পাদক',
+  'কার্যনির্বাহী সদস্য'
+];
 
 function message(t, err = false) {
-  notice.textContent = t;
-  notice.hidden = false;
-  notice.className = 'notice' + (err ? ' error' : '');
+  const n = $('notice');
+  n.textContent = t;
+  n.hidden = false;
+  n.className = 'notice' + (err ? ' error' : ' success');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function clearMessage() {
-  notice.hidden = true;
+  $('notice').hidden = true;
 }
 
 function errorText(e) {
-  const code = e.code || '';
-
   const map = {
     'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে।',
     'auth/invalid-email': 'ইমেইল ঠিকানা সঠিক নয়।',
     'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
     'auth/invalid-credential': 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।',
-    'permission-denied': 'Firestore Rules অনুযায়ী অনুমতি পাওয়া যায়নি।',
+    'permission-denied': 'Firestore Rules অনুমতি দেয়নি। Rules আপডেট করতে হবে।',
     'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।'
   };
+  return map[e.code] || ('সমস্যা হয়েছে: ' + (e.message || 'অজানা সমস্যা'));
+}
 
-  return map[code] || ('সমস্যা হয়েছে: ' + (e.message || 'অজানা সমস্যা'));
+function safe(v = '') {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function money(v) {
+  return Number(v || 0).toLocaleString('bn-BD') + ' টাকা';
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function currentMonth() {
+  return new Date().getMonth() + 1;
+}
+
+function currentYear() {
+  return new Date().getFullYear();
+}
+
+function monthName(n) {
+  return [
+    '', 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল',
+    'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর',
+    'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+  ][Number(n)] || '';
+}
+
+function categoryName(v) {
+  return categories[v] || v || 'নির্ধারিত নয়';
+}
+
+function dateValue(v) {
+  if (!v) return 'উল্লেখ নেই';
+  if (v.toDate) return v.toDate().toLocaleDateString('bn-BD');
+  return safe(v);
+}
+
+function countWords(v) {
+  return v.trim() ? v.trim().split(/\s+/).length : 0;
 }
 
 // Login and registration tabs
@@ -91,7 +153,6 @@ $('registerTab').onclick = () => {
 // Login
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-
   try {
     await signInWithEmailAndPassword(
       auth,
@@ -104,16 +165,12 @@ $('loginForm').addEventListener('submit', async e => {
 });
 
 // Word count
-function countWords(v) {
-  return v.trim() ? v.trim().split(/\s+/).length : 0;
-}
-
 $('motivation').addEventListener('input', () => {
   $('wordCount').textContent =
     countWords($('motivation').value).toLocaleString('bn-BD');
 });
 
-// Member registration
+// Registration
 $('registerForm').addEventListener('submit', async e => {
   e.preventDefault();
 
@@ -125,69 +182,61 @@ $('registerForm').addEventListener('submit', async e => {
     return message('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', true);
   }
 
-  if (countWords(motivation) > 500) {
-    return message('ব্যাখ্যাটি সর্বোচ্চ ৫০০ শব্দের মধ্যে রাখুন।', true);
-  }
-
-  if (!countWords(motivation)) {
-    return message('সদস্য হওয়ার কারণ লিখুন।', true);
+  if (countWords(motivation) < 1 || countWords(motivation) > 500) {
+    return message('সদস্য হওয়ার কারণ ১ থেকে ৫০০ শব্দের মধ্যে লিখুন।', true);
   }
 
   if (!$('docsReady').checked) {
-    return message('কাগজপত্র সরাসরি জমা দেওয়ার সম্মতি দিন।', true);
+    return message('কাগজপত্র জমা দেওয়ার সম্মতি দিন।', true);
+  }
+
+  if (!$('category').value) {
+    return message('সদস্য ক্যাটাগরি নির্বাচন করুন।', true);
   }
 
   try {
-    const cred = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      pass
-    );
+    message('আবেদন জমা হচ্ছে, অপেক্ষা করুন।');
 
-    message('আবেদন জমা হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন।');
-
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
     const uid = cred.user.uid;
 
     await setDoc(doc(db, 'members', uid), {
-      uid: uid,
+      uid,
       fullName: $('fullName').value.trim(),
       guardianName: $('guardianName').value.trim(),
       phone: $('phone').value.trim(),
-      email: email,
+      email,
       presentAddress: $('presentAddress').value.trim(),
       permanentAddress: $('permanentAddress').value.trim(),
-      designation: $('designation').value,
-      workplace: $('workplace').value.trim(),
       birthDate: $('birthDate').value,
       mediaName: $('mediaName').value.trim(),
       mediaDesignation: $('mediaDesignation').value.trim(),
+      workplace: $('workplace').value.trim(),
       previousOrgStatus: $('previousOrgStatus').value,
       previousOrgDetails: $('previousOrgDetails').value.trim(),
-      motivation: motivation,
-
+      motivation,
+      appliedCategory: $('category').value,
+      category: null,
+      role: 'member',
+      roleName: 'সাধারণ সদস্য',
+      monthlyDues: null,
       documents: {
         submissionMethod: 'in_person',
         verified: false
       },
-
       reference: {
         name: $('refName').value.trim(),
         designation: $('refDesignation').value.trim(),
         address: $('refAddress').value.trim(),
         phone: $('refPhone').value.trim()
       },
-
-      role: 'member',
       status: 'pending',
       memberNo: null,
       createdAt: serverTimestamp(),
-      membershipYear: new Date().getFullYear()
+      membershipYear: currentYear()
     });
 
-    message(
-      'আপনার অনলাইন আবেদন সফলভাবে জমা হয়েছে। প্রয়োজনীয় কাগজপত্র সরাসরি জমা দিন।'
-    );
-
+    message('আপনার আবেদন জমা হয়েছে। কাগজপত্র সরাসরি জমা দিন।');
     $('registerForm').reset();
     $('wordCount').textContent = '০';
 
@@ -196,102 +245,255 @@ $('registerForm').addEventListener('submit', async e => {
   }
 });
 
+// Admin verification
+async function isAdmin(uid) {
+  if (uid === PRESIDENT_UID) return true;
+  const snap = await getDoc(doc(db, 'admins', uid));
+  return snap.exists() && snap.data().active === true;
+}
+
 // Logout
 $('logout').onclick = async () => {
   try {
     await signOut(auth);
+    currentMember = null;
+    currentIsAdmin = false;
     clearMessage();
   } catch (e) {
     message(errorText(e), true);
   }
 };
 
-// Admin verification
-async function isAdmin(uid) {
-  // President verification
-  if (uid === PRESIDENT_UID) {
-    return true;
-  }
-
-  // Other admin verification
-  const snap = await getDoc(doc(db, 'admins', uid));
-
-  return snap.exists() && snap.data().active === true;
+// Common member status labels
+function statusName(status) {
+  return ({
+    approved: 'অনুমোদিত',
+    pending: 'অনুমোদনের অপেক্ষায়',
+    rejected: 'প্রত্যাখ্যাত',
+    cancelled: 'বাতিল'
+  })[status] || status || 'অজানা';
 }
 
-// Safe HTML text
-function safe(v = '') {
-  return String(v).replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]));
-}
-
-// User and admin dashboard
+// Dashboard
 async function renderUser(user) {
-  authBox.hidden = true;
-  dash.hidden = false;
-
+  $('auth').hidden = true;
+  $('dashboard').hidden = false;
   $('adminArea').hidden = true;
-  $('profile').innerHTML = '';
-  $('pendingList').innerHTML = '';
+  $('memberArea').hidden = true;
 
-  // প্রথমে Admin যাচাই
-  const admin = await isAdmin(user.uid);
+  currentIsAdmin = await isAdmin(user.uid);
 
-  if (admin) {
+  if (currentIsAdmin) {
     $('welcome').textContent = 'স্বাগতম, অ্যাডমিন';
-    $('memberState').textContent =
-      'আপনি প্রশাসক হিসেবে লগইন করেছেন।';
-
+    $('memberState').textContent = 'প্রশাসনিক ড্যাশবোর্ড';
     $('adminArea').hidden = false;
-
-    await renderPending();
+    await renderAdmin();
     return;
   }
 
-  // সাধারণ সদস্যের প্রোফাইল
   const snap = await getDoc(doc(db, 'members', user.uid));
 
   if (!snap.exists()) {
-    $('welcome').textContent = 'স্বাগতম';
-    $('memberState').textContent =
-      'আপনার সদস্য প্রোফাইল পাওয়া যায়নি।';
+    $('welcome').textContent = 'সদস্য তথ্য পাওয়া যায়নি';
+    $('memberState').textContent = 'প্রশাসকের সঙ্গে যোগাযোগ করুন।';
     return;
   }
 
-  const m = snap.data();
+  currentMember = { id: snap.id, ...snap.data() };
+  const m = currentMember;
 
-  $('welcome').textContent = 'স্বাগতম, ' + (m.fullName || m.name || '');
+  $('welcome').textContent = 'স্বাগতম, ' + (m.fullName || '');
 
   $('memberState').innerHTML =
-    `<span class="status">${
-      m.status === 'approved'
-        ? 'অনুমোদিত'
-        : m.status === 'rejected'
-          ? 'অননুমোদিত'
-          : 'অনুমোদনের অপেক্ষায়'
-    }</span>`;
+    `<span class="status">${safe(statusName(m.status))}</span>`;
 
+  // আবেদন অনুমোদিত না হলে শুধু অবস্থা দেখাবে
+  if (m.status !== 'approved') {
+    $('memberArea').hidden = true;
+    return;
+  }
+
+  $('memberArea').hidden = false;
+  await renderMember(m);
+}
+
+// Member dashboard
+async function renderMember(m) {
   $('profile').innerHTML = `
     <div class="profilebox">
-      <b>সদস্য তথ্য</b>
-      <p>নাম: ${safe(m.fullName || m.name)}</p>
+      <b>ব্যক্তিগত তথ্য</b>
+      <p>নাম: ${safe(m.fullName)}</p>
+      <p>পিতা/স্বামীর নাম: ${safe(m.guardianName)}</p>
       <p>মোবাইল: ${safe(m.phone)}</p>
       <p>ইমেইল: ${safe(m.email)}</p>
-      <p>জন্ম তারিখ: ${safe(m.birthDate || 'তথ্য দেওয়া হয়নি')}</p>
-      <p>গণমাধ্যম: ${safe(m.mediaName || 'তথ্য দেওয়া হয়নি')}</p>
-      <p>গণমাধ্যমে পদবি: ${safe(m.mediaDesignation || 'উল্লেখ নেই')}</p>
-      <p>পূর্বের সংগঠন: ${
-        safe(m.previousOrgStatus === 'yes'
-          ? (m.previousOrgDetails || 'বিস্তারিত দেওয়া হয়নি')
-          : 'না')
-      }</p>
-      <p>সদস্য নম্বর: ${safe(m.memberNo || 'অনুমোদনের পর দেওয়া হবে')}</p>
-      <p>ঠিকানা: ${safe(m.presentAddress)}</p>
+      <p>জন্ম তারিখ: ${safe(m.birthDate)}</p>
+      <p>গণমাধ্যম: ${safe(m.mediaName)}</p>
+      <p>গণমাধ্যমে পদবি: ${safe(m.mediaDesignation)}</p>
+      <p>সাংগঠনিক পদ: ${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+      <p>সদস্য ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
+      <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
+      <p>বর্তমান ঠিকানা: ${safe(m.presentAddress)}</p>
+    </div>
+  `;
+
+  renderIdCard(m);
+  await renderMemberPayments(m);
+  await renderMemberNotices();
+}
+
+function renderIdCard(m) {
+  $('myIdCard').innerHTML = `
+    <div id="printCard" style="
+      max-width:360px;margin:12px auto;padding:18px;
+      border:3px solid #087f78;border-radius:14px;
+      text-align:center;background:#f5fffc;color:#17324d">
+      <div style="font-size:20px;font-weight:bold;color:#087f78">
+        RUB
+      </div>
+      <h3 style="margin:5px">রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h3>
+      <hr>
+      <p><b>${safe(m.fullName)}</b></p>
+      <p>${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+      <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
+      <p>ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
+      <p>মোবাইল: ${safe(m.phone)}</p>
+      <small>অনুমোদিত সদস্য পরিচয়পত্র</small>
+    </div>
+    <button class="primary" type="button" onclick="window.print()">আইডি কার্ড প্রিন্ট / PDF</button>
+  `;
+}
+
+// Load payments for a member
+async function getPayments(uid) {
+  const q = query(collection(db, 'payments'), where('uid', '==', uid));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+function duesFromPayments(m, payments) {
+  const monthly = Number(
+    m.monthlyDues !== null && m.monthlyDues !== undefined
+      ? m.monthlyDues
+      : (allPositions.find(p => p.roleName === m.roleName)?.monthlyAmount || 0)
+  );
+
+  const start = m.membershipStart || today().slice(0, 7) + '-01';
+  const startDate = new Date(start);
+  const now = new Date();
+
+  let months = 0;
+  if (startDate <= now) {
+    months = (now.getFullYear() - startDate.getFullYear()) * 12
+      + now.getMonth() - startDate.getMonth() + 1;
+  }
+
+  const expected = months * monthly;
+  const paid = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+  return {
+    monthly,
+    months,
+    expected,
+    paid,
+    due: Math.max(0, expected - paid)
+  };
+}
+
+async function renderMemberPayments(m) {
+  try {
+    const payments = await getPayments(m.uid);
+    const d = duesFromPayments(m, payments);
+
+    $('myFeeSummary').innerHTML = `
+      <div class="profilebox">
+        <p>মাসিক চাঁদা: <b>${money(d.monthly)}</b></p>
+        <p>হিসাবের মাস: ${d.months.toLocaleString('bn-BD')}</p>
+        <p>মোট ধার্য: ${money(d.expected)}</p>
+        <p>মোট জমা: ${money(d.paid)}</p>
+        <p>বর্তমান বকেয়া: <b>${money(d.due)}</b></p>
+      </div>
+    `;
+
+    $('myPaymentHistory').innerHTML = payments.length
+      ? payments.sort((a, b) => (b.year * 100 + b.month) - (a.year * 100 + a.month))
+        .map(p => `
+          <div class="profilebox">
+            ${safe(monthName(p.month))} ${safe(p.year)}
+            — <b>${money(p.amount)}</b>
+            <p>জমার তারিখ: ${safe(p.paymentDate || '')}</p>
+            <p>রসিদ নম্বর: ${safe(p.receiptNo || 'নেই')}</p>
+          </div>
+        `).join('')
+      : '<p class="empty">এখনো কোনো টাকা জমা দেখানো হয়নি।</p>';
+
+  } catch (e) {
+    $('myFeeSummary').textContent = errorText(e);
+    $('myPaymentHistory').textContent = 'হিসাব লোড করা যায়নি।';
+  }
+}
+
+async function renderMemberNotices() {
+  try {
+    const snap = await getDocs(collection(db, 'notices'));
+    const items = snap.docs.map(d => d.data())
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+    $('myNotices').innerHTML = items.length
+      ? items.map(n => `
+        <div class="profilebox">
+          <b>${safe(n.title)}</b>
+          <p>${safe(n.body)}</p>
+          <small>${safe(dateValue(n.createdAt))}</small>
+        </div>
+      `).join('')
+      : '<p class="empty">কোনো নোটিশ নেই।</p>';
+  } catch (e) {
+    $('myNotices').textContent = 'নোটিশ লোড করা যায়নি। Rules আপডেট প্রয়োজন হতে পারে।';
+  }
+}
+
+// Admin dashboard
+async function renderAdmin() {
+  await loadAdminData();
+  renderAdminSummary();
+  renderPending();
+  renderMemberList();
+  renderPositionSettings();
+  renderIndividualFeeSettings();
+  renderPaymentManagement();
+  renderDueManagement();
+  renderMemberChangeManagement();
+  renderNoticeManagement();
+  renderFinancialReports();
+  renderIdCardManagement();
+}
+
+async function loadAdminData() {
+  const [membersSnap, paymentsSnap, positionsSnap] = await Promise.all([
+    getDocs(collection(db, 'members')),
+    getDocs(collection(db, 'payments')),
+    getDocs(collection(db, 'duesSettings'))
+  ]);
+
+  allMembers = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  allPayments = paymentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  allPositions = positionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+function renderAdminSummary() {
+  const approved = allMembers.filter(m => m.status === 'approved').length;
+  const pending = allMembers.filter(m => m.status === 'pending').length;
+  const rejected = allMembers.filter(m => m.status === 'rejected').length;
+  const cancelled = allMembers.filter(m => m.status === 'cancelled').length;
+  const totalPaid = allPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+  $('adminSummary').innerHTML = `
+    <div class="profilebox">
+      <p>মোট সদস্য: <b>${approved.toLocaleString('bn-BD')}</b></p>
+      <p>অপেক্ষমাণ আবেদন: ${pending.toLocaleString('bn-BD')}</p>
+      <p>প্রত্যাখ্যাত আবেদন: ${rejected.toLocaleString('bn-BD')}</p>
+      <p>বাতিল আবেদন: ${cancelled.toLocaleString('bn-BD')}</p>
+      <p>সর্বমোট জমা: <b>${money(totalPaid)}</b></p>
     </div>
   `;
 }
@@ -299,153 +501,593 @@ async function renderUser(user) {
 // Pending applications
 async function renderPending() {
   const list = $('pendingList');
-  list.innerHTML = '<p class="empty">আবেদন খোঁজা হচ্ছে...</p>';
+  const pending = allMembers.filter(m => m.status === 'pending');
 
-  try {
-    const q = query(
-      collection(db, 'members'),
-      where('status', '==', 'pending')
-    );
-
-    const rows = await getDocs(q);
-
-    list.innerHTML = '';
-
-    if (rows.empty) {
-      list.innerHTML =
-        '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
-      return;
-    }
-
-    rows.forEach(s => {
-      const m = s.data();
-      const el = document.createElement('div');
-
-      el.className = 'pending';
-
-      el.innerHTML = `
-        <b>${safe(m.fullName || m.name)}</b>
+  list.innerHTML = pending.length
+    ? pending.map(m => `
+      <div class="pending">
+        <b>${safe(m.fullName)}</b>
         <p>মোবাইল: ${safe(m.phone)} · ${safe(m.email)}</p>
-        <p>পিতার/স্বামীর নাম: ${safe(m.guardianName)}</p>
-        <p>জন্ম তারিখ: ${safe(m.birthDate || 'তথ্য দেওয়া হয়নি')}</p>
-        <p>গণমাধ্যম: ${safe(m.mediaName || 'উল্লেখ নেই')}</p>
-        <p>গণমাধ্যমে পদবি: ${safe(m.mediaDesignation || 'উল্লেখ নেই')}</p>
-        <p>পূর্বের সংগঠন: ${
-          safe(m.previousOrgStatus === 'yes'
-            ? (m.previousOrgDetails || 'বিস্তারিত দেওয়া হয়নি')
-            : 'না')
-        }</p>
+        <p>আবেদিত ক্যাটাগরি: ${safe(categoryName(m.appliedCategory))}</p>
+        <p>পিতা/স্বামী: ${safe(m.guardianName)}</p>
+        <p>জন্ম তারিখ: ${safe(m.birthDate)}</p>
+        <p>গণমাধ্যম: ${safe(m.mediaName)} — ${safe(m.mediaDesignation)}</p>
         <p>বর্তমান ঠিকানা: ${safe(m.presentAddress)}</p>
         <p>স্থায়ী ঠিকানা: ${safe(m.permanentAddress)}</p>
-        <p>সদস্য হওয়ার কারণ: ${safe(m.motivation || 'দেওয়া হয়নি')}</p>
-        <p>রেফারেন্স: ${safe(m.reference?.name || '')} · ${safe(m.reference?.designation || '')} · ${safe(m.reference?.phone || '')}</p>
-        <p>কাগজপত্র: সরাসরি জমা দিতে হবে; যাচাই বাকি।</p>
-        <button class="primary" data-approve="${safe(s.id)}">অনুমোদন</button>
-        <button class="secondary" data-reject="${safe(s.id)}">প্রত্যাখ্যান</button>
-      `;
+        <p>আবেদনের কারণ: ${safe(m.motivation)}</p>
+        <p>রেফারেন্স: ${safe(m.reference?.name)} · ${safe(m.reference?.phone)}</p>
+        <button class="primary" data-approve="${safe(m.id)}">অনুমোদন</button>
+        <button class="secondary" data-reject="${safe(m.id)}">প্রত্যাখ্যান</button>
+      </div>
+    `).join('')
+    : '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
 
-      list.append(el);
-    });
-
-    list.querySelectorAll('[data-approve]').forEach(b => {
-      b.onclick = () => approve(b.dataset.approve);
-    });
-
-    list.querySelectorAll('[data-reject]').forEach(b => {
-      b.onclick = () => reject(b.dataset.reject);
-    });
-
-  } catch (e) {
-    list.innerHTML =
-      '<p class="empty">আবেদন লোড করা যায়নি: ' +
-      safe(errorText(e)) +
-      '</p>';
-  }
+  list.querySelectorAll('[data-approve]').forEach(b => {
+    b.onclick = () => approve(b.dataset.approve);
+  });
+  list.querySelectorAll('[data-reject]').forEach(b => {
+    b.onclick = () => reject(b.dataset.reject);
+  });
 }
 
-// Approve application
 async function approve(uid) {
   try {
-    const admin = await isAdmin(auth.currentUser?.uid || '');
+    if (!await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
 
-    if (!admin) {
-      throw new Error('আপনার অ্যাডমিন অনুমতি নেই।');
-    }
+    const m = allMembers.find(x => x.id === uid);
+    if (!m || m.status !== 'pending') throw new Error('আবেদনটি আর অপেক্ষমাণ নেই।');
 
-    const memberRef = doc(db, 'members', uid);
-    const memberSnap = await getDoc(memberRef);
+    const approvedCount = allMembers.filter(x => x.status === 'approved').length;
+    const memberNo = 'RUB-' + String(approvedCount + 1).padStart(3, '0');
+    const year = currentYear();
 
-    if (!memberSnap.exists()) {
-      throw new Error('আবেদনটি পাওয়া যায়নি।');
-    }
-
-    if (memberSnap.data().status !== 'pending') {
-      throw new Error('এই আবেদনটি ইতিমধ্যে পর্যালোচনা করা হয়েছে।');
-    }
-
-    const q = query(
-      collection(db, 'members'),
-      where('status', '==', 'approved')
-    );
-
-    const approved = await getDocs(q);
-    const n = approved.size + 1;
-    const year = new Date().getFullYear();
-
-    await updateDoc(memberRef, {
+    await updateDoc(doc(db, 'members', uid), {
       status: 'approved',
-      memberNo: 'RUB-' + String(n).padStart(3, '0'),
+      memberNo,
+      category: m.appliedCategory || 'associate',
+      role: 'member',
+      roleName: 'সাধারণ সদস্য',
+      monthlyDues: null,
       approvedAt: serverTimestamp(),
-      membershipStart: `${year}-01-01`,
-      membershipEnd: `${year}-12-31`
+      membershipStart: today(),
+      approvedBy: auth.currentUser.uid
     });
 
-    message('সদস্য আবেদন অনুমোদিত হয়েছে।');
-    await renderPending();
+    await setDoc(doc(db, 'memberHistory', uid + '_initial'), {
+      uid,
+      type: 'approval',
+      newCategory: m.appliedCategory || 'associate',
+      newRole: 'সাধারণ সদস্য',
+      decisionReference: 'প্রাথমিক অনুমোদন',
+      changedBy: auth.currentUser.uid,
+      changedAt: serverTimestamp()
+    });
+
+    message('সদস্য আবেদন অনুমোদিত হয়েছে। সদস্য নম্বর: ' + memberNo);
+    await renderAdmin();
 
   } catch (e) {
     message(errorText(e), true);
   }
 }
 
-// Reject application
 async function reject(uid) {
   try {
-    const admin = await isAdmin(auth.currentUser?.uid || '');
-
-    if (!admin) {
-      throw new Error('আপনার অ্যাডমিন অনুমতি নেই।');
-    }
-
-    const memberRef = doc(db, 'members', uid);
-    const snap = await getDoc(memberRef);
-
-    if (!snap.exists() || snap.data().status !== 'pending') {
-      throw new Error('আবেদনটি পাওয়া যায়নি অথবা ইতিমধ্যে পর্যালোচনা হয়েছে।');
-    }
-
-    await updateDoc(memberRef, {
+    if (!await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    await updateDoc(doc(db, 'members', uid), {
       status: 'rejected',
-      rejectedAt: serverTimestamp()
+      rejectedAt: serverTimestamp(),
+      rejectedBy: auth.currentUser.uid
     });
-
     message('আবেদন প্রত্যাখ্যান করা হয়েছে।');
-    await renderPending();
-
+    await renderAdmin();
   } catch (e) {
     message(errorText(e), true);
   }
+}
+
+// Cancel all old pending applications without deleting records
+async function cancelOldPending() {
+  if (!confirm('সব অপেক্ষমাণ পুরোনো আবেদন বাতিল করবেন? কোনো তথ্য মুছে যাবে না।')) return;
+
+  try {
+    if (!await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+
+    const old = allMembers.filter(m => m.status === 'pending');
+    for (const m of old) {
+      await updateDoc(doc(db, 'members', m.id), {
+        status: 'cancelled',
+        cancelledAt: serverTimestamp(),
+        cancelledBy: auth.currentUser.uid,
+        cancellationNote: 'নতুন সদস্য নিবন্ধন কার্যক্রম শুরুর আগে পুরোনো আবেদন বাতিল'
+      });
+    }
+
+    message(old.length + 'টি আবেদন বাতিল হয়েছে। রেকর্ড সংরক্ষিত আছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+// Member list and search
+function renderMemberList() {
+  const search = ($('memberSearch').value || '').toLowerCase();
+  const category = $('memberCategoryFilter').value;
+  const status = $('memberStatusFilter').value;
+
+  const filtered = allMembers.filter(m => {
+    const matchesSearch =
+      (m.fullName || '').toLowerCase().includes(search) ||
+      (m.memberNo || '').toLowerCase().includes(search) ||
+      (m.phone || '').includes(search);
+
+    return matchesSearch &&
+      (!category || m.category === category) &&
+      (!status || m.status === status);
+  });
+
+  $('memberList').innerHTML = filtered.length
+    ? filtered.map(m => `
+      <div class="profilebox">
+        <b>${safe(m.fullName)}</b>
+        <p>সদস্য নম্বর: ${safe(m.memberNo || 'নেই')}</p>
+        <p>পদ: ${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+        <p>ক্যাটাগরি: ${safe(categoryName(m.category || m.appliedCategory))}</p>
+        <p>অবস্থা: ${safe(statusName(m.status))}</p>
+        <button class="secondary" data-select-member="${safe(m.id)}">প্রোফাইল ও ব্যবস্থাপনা</button>
+      </div>
+    `).join('')
+    : '<p class="empty">কোনো সদস্য পাওয়া যায়নি।</p>';
+
+  $('memberList').querySelectorAll('[data-select-member]').forEach(b => {
+    b.onclick = () => {
+      selectedMemberId = b.dataset.selectMember;
+      renderSelectedMember();
+    };
+  });
+}
+
+$('memberSearch').addEventListener('input', renderMemberList);
+$('memberCategoryFilter').addEventListener('change', renderMemberList);
+$('memberStatusFilter').addEventListener('change', renderMemberList);
+
+// Position and role settings
+function renderPositionSettings() {
+  $('positionSettings').innerHTML = `
+    <label>নতুন পদ তৈরি করুন
+      <input id="newRoleName" placeholder="যেমন: সহ-সাধারণ সম্পাদক">
+    </label>
+    <label>এই পদের মাসিক চাঁদা
+      <input id="newRoleFee" type="number" min="0" value="0">
+    </label>
+    <button class="primary" id="addPositionBtn" type="button">পদ সংরক্ষণ</button>
+    <hr>
+    ${allPositions.map(p => `
+      <div class="profilebox">
+        <b>${safe(p.roleName)}</b>
+        <p>মাসিক চাঁদা: ${money(p.monthlyAmount)}</p>
+        <button class="secondary" data-edit-position="${safe(p.id)}">চাঁদা পরিবর্তন</button>
+      </div>
+    `).join('')}
+  `;
+
+  $('addPositionBtn').onclick = addPosition;
+
+  $('positionSettings').querySelectorAll('[data-edit-position]').forEach(b => {
+    b.onclick = () => editPosition(b.dataset.editPosition);
+  });
+}
+
+async function addPosition() {
+  try {
+    const roleName = $('newRoleName').value.trim();
+    const monthlyAmount = Number($('newRoleFee').value);
+
+    if (!roleName || monthlyAmount < 0) {
+      return message('পদের নাম ও সঠিক চাঁদা লিখুন।', true);
+    }
+
+    await addDoc(collection(db, 'duesSettings'), {
+      roleName,
+      monthlyAmount,
+      createdAt: serverTimestamp(),
+      createdBy: auth.currentUser.uid
+    });
+
+    message('নতুন পদ ও চাঁদা সংরক্ষণ হয়েছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+async function editPosition(id) {
+  const p = allPositions.find(x => x.id === id);
+  if (!p) return;
+
+  const value = prompt('"' + p.roleName + '" পদের নতুন মাসিক চাঁদা লিখুন:', p.monthlyAmount);
+  if (value === null) return;
+
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) {
+    return message('সঠিক টাকার পরিমাণ লিখুন।', true);
+  }
+
+  try {
+    await updateDoc(doc(db, 'duesSettings', id), {
+      monthlyAmount: amount,
+      updatedAt: serverTimestamp(),
+      updatedBy: auth.currentUser.uid
+    });
+    message('পদের চাঁদা পরিবর্তন হয়েছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+// Individual member fee
+function renderIndividualFeeSettings() {
+  const approved = allMembers.filter(m => m.status === 'approved');
+
+  $('individualFeeSettings').innerHTML = approved.length
+    ? approved.map(m => `
+      <div class="profilebox">
+        <b>${safe(m.fullName)}</b>
+        <p>${safe(m.memberNo)} · ${safe(m.roleName)}</p>
+        <p>বর্তমান ব্যক্তিগত চাঁদা: ${
+          m.monthlyDues === null || m.monthlyDues === undefined
+            ? 'পদভিত্তিক'
+            : money(m.monthlyDues)
+        }</p>
+        <button class="secondary" data-member-fee="${safe(m.id)}">ব্যক্তিগত চাঁদা নির্ধারণ</button>
+      </div>
+    `).join('')
+    : '<p class="empty">অনুমোদিত সদস্য নেই।</p>';
+
+  $('individualFeeSettings').querySelectorAll('[data-member-fee]').forEach(b => {
+    b.onclick = () => setIndividualFee(b.dataset.memberFee);
+  });
+}
+
+async function setIndividualFee(uid) {
+  const m = allMembers.find(x => x.id === uid);
+  const value = prompt(m.fullName + ' এর মাসিক চাঁদা লিখুন। 0 দিলে বিনা চাঁদা।', m.monthlyDues ?? '');
+  if (value === null) return;
+
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) return message('সঠিক টাকার পরিমাণ লিখুন।', true);
+
+  try {
+    await updateDoc(doc(db, 'members', uid), {
+      monthlyDues: amount,
+      duesUpdatedAt: serverTimestamp(),
+      duesUpdatedBy: auth.currentUser.uid
+    });
+    message('সদস্যের ব্যক্তিগত চাঁদা সংরক্ষণ হয়েছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+// Payment management
+function renderPaymentManagement() {
+  const approved = allMembers.filter(m => m.status === 'approved');
+
+  $('paymentManagement').innerHTML = `
+    <label>সদস্য নির্বাচন
+      <select id="paymentMember">
+        <option value="">সদস্য নির্বাচন করুন</option>
+        ${approved.map(m => `<option value="${safe(m.id)}">${safe(m.fullName)} — ${safe(m.memberNo)}</option>`).join('')}
+      </select>
+    </label>
+    <div class="grid">
+      <label>মাস
+        <select id="paymentMonth">
+          ${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i + 1 === currentMonth() ? 'selected' : ''}>${monthName(i + 1)}</option>`).join('')}
+        </select>
+      </label>
+      <label>বছর
+        <input id="paymentYear" type="number" value="${currentYear()}">
+      </label>
+      <label>জমার পরিমাণ
+        <input id="paymentAmount" type="number" min="1" placeholder="টাকার পরিমাণ">
+      </label>
+      <label>জমার তারিখ
+        <input id="paymentDate" type="date" value="${today()}">
+      </label>
+    </div>
+    <label>রসিদ নম্বর
+      <input id="receiptNo" placeholder="ঐচ্ছিক">
+    </label>
+    <label>মন্তব্য
+      <input id="paymentNote" placeholder="ঐচ্ছিক">
+    </label>
+    <button class="primary" id="savePayment" type="button">টাকা জমা সংরক্ষণ</button>
+  `;
+
+  $('savePayment').onclick = savePayment;
+}
+
+async function savePayment() {
+  const uid = $('paymentMember').value;
+  const amount = Number($('paymentAmount').value);
+  const month = Number($('paymentMonth').value);
+  const year = Number($('paymentYear').value);
+
+  if (!uid || amount <= 0 || !Number.isFinite(amount) || !year) {
+    return message('সদস্য, মাস, বছর ও টাকার পরিমাণ সঠিকভাবে দিন।', true);
+  }
+
+  try {
+    const m = allMembers.find(x => x.id === uid);
+
+    await addDoc(collection(db, 'payments'), {
+      uid,
+      memberName: m?.fullName || '',
+      memberNo: m?.memberNo || '',
+      month,
+      year,
+      amount,
+      paymentDate: $('paymentDate').value,
+      receiptNo: $('receiptNo').value.trim(),
+      note: $('paymentNote').value.trim(),
+      recordedAt: serverTimestamp(),
+      recordedBy: auth.currentUser.uid
+    });
+
+    message('টাকা জমার হিসাব সংরক্ষণ হয়েছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+// Due list
+function renderDueManagement() {
+  const approved = allMembers.filter(m => m.status === 'approved');
+
+  $('dueManagement').innerHTML = `
+    <button class="secondary" id="refreshDue" type="button">বকেয়া হিসাব দেখুন</button>
+    <div id="dueList"></div>
+  `;
+
+  $('refreshDue').onclick = async () => {
+    const results = [];
+
+    for (const m of approved) {
+      const payments = allPayments.filter(p => p.uid === m.id);
+      const d = duesFromPayments(m, payments);
+      if (d.due > 0) {
+        results.push(`
+          <div class="profilebox">
+            <b>${safe(m.fullName)}</b>
+            <p>${safe(m.memberNo)} · ${safe(m.phone)}</p>
+            <p>মাসিক চাঁদা: ${money(d.monthly)}</p>
+            <p>মোট বকেয়া: <b>${money(d.due)}</b></p>
+          </div>
+        `);
+      }
+    }
+
+    $('dueList').innerHTML = results.length
+      ? results.join('')
+      : '<p class="empty">হিসাব অনুযায়ী কোনো বকেয়া পাওয়া যায়নি।</p>';
+  };
+}
+
+// Selected member: profile, role, category, history
+function renderMemberChangeManagement() {
+  $('memberChangeManagement').innerHTML =
+    '<p class="hint">সদস্য তালিকা থেকে “প্রোফাইল ও ব্যবস্থাপনা” নির্বাচন করুন।</p>';
+}
+
+async function renderSelectedMember() {
+  const m = allMembers.find(x => x.id === selectedMemberId);
+  if (!m) return;
+
+  const roleOptions = [
+    ...defaultPositions,
+    ...allPositions.map(p => p.roleName)
+  ].filter((v, i, a) => a.indexOf(v) === i);
+
+  $('memberChangeManagement').innerHTML = `
+    <div class="profilebox">
+      <b>${safe(m.fullName)}</b>
+      <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
+      <p>বর্তমান পদ: ${safe(m.roleName)}</p>
+      <p>বর্তমান ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
+      <label>নতুন সাংগঠনিক পদ
+        <select id="changeRole">
+          ${roleOptions.map(r => `<option ${r === m.roleName ? 'selected' : ''}>${safe(r)}</option>`).join('')}
+        </select>
+      </label>
+      <label>নতুন সদস্য ক্যাটাগরি
+        <select id="changeCategory">
+          ${Object.entries(categories).map(([k, v]) => `<option value="${k}" ${k === m.category ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
+      </label>
+      <label>বোর্ড মিটিংয়ের তারিখ
+        <input id="decisionDate" type="date" value="${today()}">
+      </label>
+      <label>সিদ্ধান্ত / রেজুলেশন নম্বর ও বিবরণ
+        <textarea id="decisionReference" rows="3" placeholder="সভা নম্বর, তারিখ ও সিদ্ধান্ত লিখুন"></textarea>
+      </label>
+      <button class="primary" id="saveMemberChanges" type="button">পরিবর্তন সংরক্ষণ</button>
+    </div>
+    <div id="historyList"></div>
+  `;
+
+  $('saveMemberChanges').onclick = saveMemberChanges;
+  await renderMemberHistory(m.id);
+}
+
+async function saveMemberChanges() {
+  const m = allMembers.find(x => x.id === selectedMemberId);
+  if (!m) return;
+
+  const newRole = $('changeRole').value;
+  const newCategory = $('changeCategory').value;
+  const decisionDate = $('decisionDate').value;
+  const decisionReference = $('decisionReference').value.trim();
+
+  if (!decisionReference) {
+    return message('বোর্ড মিটিংয়ের সিদ্ধান্ত ও রেফারেন্স লিখুন।', true);
+  }
+
+  try {
+    await updateDoc(doc(db, 'members', m.id), {
+      roleName: newRole,
+      role: 'member',
+      category: newCategory,
+      lastChangeAt: serverTimestamp(),
+      lastChangedBy: auth.currentUser.uid
+    });
+
+    await addDoc(collection(db, 'memberHistory'), {
+      uid: m.id,
+      memberName: m.fullName,
+      oldRole: m.roleName || '',
+      newRole,
+      oldCategory: m.category || '',
+      newCategory,
+      decisionDate,
+      decisionReference,
+      changedBy: auth.currentUser.uid,
+      changedAt: serverTimestamp()
+    });
+
+    message('সদস্যের পদ ও ক্যাটাগরি পরিবর্তন সংরক্ষণ হয়েছে।');
+    await renderAdmin();
+    selectedMemberId = m.id;
+    await renderSelectedMember();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+async function renderMemberHistory(uid) {
+  try {
+    const q = query(collection(db, 'memberHistory'), where('uid', '==', uid));
+    const snap = await getDocs(q);
+
+    $('historyList').innerHTML = snap.empty
+      ? '<p class="empty">পরিবর্তনের কোনো ইতিহাস নেই।</p>'
+      : snap.docs.map(d => {
+        const h = d.data();
+        return `
+          <div class="profilebox">
+            <b>পরিবর্তনের ইতিহাস</b>
+            <p>আগের পদ: ${safe(h.oldRole || 'নেই')} → নতুন পদ: ${safe(h.newRole || 'নেই')}</p>
+            <p>আগের ক্যাটাগরি: ${safe(categoryName(h.oldCategory))} → নতুন ক্যাটাগরি: ${safe(categoryName(h.newCategory))}</p>
+            <p>সিদ্ধান্তের তারিখ: ${safe(h.decisionDate || '')}</p>
+            <p>রেজুলেশন: ${safe(h.decisionReference || '')}</p>
+            <p>সংরক্ষণের তারিখ: ${safe(dateValue(h.changedAt))}</p>
+          </div>
+        `;
+      }).join('');
+  } catch (e) {
+    $('historyList').textContent = 'ইতিহাস দেখার অনুমতি নেই। Firestore Rules আপডেট প্রয়োজন।';
+  }
+}
+
+// Admin notice publishing
+function renderNoticeManagement() {
+  $('noticeManagement').innerHTML = `
+    <label>নোটিশের শিরোনাম
+      <input id="noticeTitle" maxlength="150">
+    </label>
+    <label>নোটিশের বিবরণ
+      <textarea id="noticeBody" rows="4"></textarea>
+    </label>
+    <button class="primary" id="publishNotice" type="button">নোটিশ প্রকাশ</button>
+    <div id="publishedNotices"></div>
+  `;
+
+  $('publishNotice').onclick = publishNotice;
+  loadPublishedNotices();
+}
+
+async function publishNotice() {
+  const title = $('noticeTitle').value.trim();
+  const body = $('noticeBody').value.trim();
+
+  if (!title || !body) return message('নোটিশের শিরোনাম ও বিবরণ লিখুন।', true);
+
+  try {
+    await addDoc(collection(db, 'notices'), {
+      title,
+      body,
+      createdAt: serverTimestamp(),
+      createdBy: auth.currentUser.uid
+    });
+    message('নোটিশ প্রকাশ হয়েছে।');
+    $('noticeTitle').value = '';
+    $('noticeBody').value = '';
+    await loadPublishedNotices();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+async function loadPublishedNotices() {
+  try {
+    const snap = await getDocs(collection(db, 'notices'));
+    $('publishedNotices').innerHTML = snap.docs.map(d => `
+      <div class="profilebox">
+        <b>${safe(d.data().title)}</b>
+        <p>${safe(d.data().body)}</p>
+        <small>${safe(dateValue(d.data().createdAt))}</small>
+      </div>
+    `).join('');
+  } catch (e) {
+    $('publishedNotices').textContent = 'নোটিশ তালিকা লোড করা যায়নি।';
+  }
+}
+
+// ID card admin list
+function renderIdCardManagement() {
+  const approved = allMembers.filter(m => m.status === 'approved');
+  $('idCardManagement').innerHTML = approved.length
+    ? approved.map(m => `
+      <div class="profilebox">
+        ${safe(m.fullName)} — ${safe(m.memberNo)}
+        <p>${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+      </div>
+    `).join('')
+    : '<p class="empty">অনুমোদিত সদস্য নেই।</p>';
+}
+
+// Financial report
+function renderFinancialReports() {
+  const total = allPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const thisMonthPayments = allPayments.filter(
+    p => Number(p.month) === currentMonth() && Number(p.year) === currentYear()
+  );
+  const monthTotal = thisMonthPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+  $('financialReports').innerHTML = `
+    <div class="profilebox">
+      <p>সর্বমোট জমা: <b>${money(total)}</b></p>
+      <p>চলতি মাসে জমা: <b>${money(monthTotal)}</b></p>
+      <p>চলতি মাসের লেনদেন: ${thisMonthPayments.length.toLocaleString('bn-BD')}টি</p>
+    </div>
+    <button class="secondary" id="printReport" type="button">রিপোর্ট প্রিন্ট করুন</button>
+  `;
+
+  $('printReport').onclick = () => window.print();
 }
 
 // Authentication state
 onAuthStateChanged(auth, user => {
   if (user) {
-    renderUser(user).catch(e => {
-      message(errorText(e), true);
-    });
+    renderUser(user).catch(e => message(errorText(e), true));
   } else {
-    authBox.hidden = false;
-    dash.hidden = true;
+    $('auth').hidden = false;
+    $('dashboard').hidden = true;
+    $('memberArea').hidden = true;
     $('adminArea').hidden = true;
   }
 });
