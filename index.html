@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="bn">
 <head>
@@ -12,155 +13,259 @@
 <body>
 
 <header>
-<div class="brandmark">RUB</div>
-<div>
-<b>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</b>
-<small>সদস্য ব্যবস্থাপনা</small>
-</div>
+  <div class="brandmark">RUB</div>
+  <div>
+    <b>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</b>
+    <small>সদস্য ও হিসাব ব্যবস্থাপনা</small>
+  </div>
 </header>
 
 <main>
 <section class="hero">
-<div class="seal">RUB<br><small>ESTD. 2026</small></div>
-<h1>সদস্য পোর্টাল</h1>
-<p>নিবন্ধন, সদস্যপদ যাচাই ও সংগঠনের তথ্য</p>
+  <div class="seal">RUB<br><small>ESTD. 2026</small></div>
+  <h1>সদস্য পোর্টাল</h1>
+  <p>সদস্য ব্যবস্থাপনা, হিসাব ও প্রশাসনিক সেবা</p>
 </section>
 
 <div id="notice" class="notice" hidden></div>
 
+<!-- LOGIN AND REGISTRATION -->
 <section id="auth" class="panel">
-<div class="tabs">
-<button id="loginTab" class="active">লগইন</button>
-<button id="registerTab">নতুন সদস্য আবেদন</button>
-</div>
+  <div class="tabs">
+    <button type="button" id="loginTab" class="active">লগইন</button>
+    <button type="button" id="registerTab">নতুন সদস্য আবেদন</button>
+  </div>
 
-<form id="loginForm">
-<label>ইমেইল
-<input id="loginEmail" type="email" required autocomplete="username">
-</label>
-<label>পাসওয়ার্ড
-<input id="loginPassword" type="password" required autocomplete="current-password">
-</label>
-<button class="primary">লগইন করুন</button>
-</form>
+  <form id="loginForm">
+    <h3>সদস্য / এডমিন লগইন</h3>
+    <label>ইমেইল
+      <input id="loginEmail" type="email" required autocomplete="username">
+    </label>
+    <label>পাসওয়ার্ড
+      <input id="loginPassword" type="password" required autocomplete="current-password">
+    </label>
+    <button class="primary" type="submit">লগইন করুন</button>
+  </form>
 
-<form id="registerForm" hidden>
-<div class="grid">
-<label>পূর্ণ নাম *
-<input id="fullName" required maxlength="100">
-</label>
-<label>পিতা/স্বামীর নাম
-<input id="guardianName" maxlength="100">
-</label>
-<label>মোবাইল নম্বর *
-<input id="phone" required type="tel" maxlength="20">
-</label>
-<label>ইমেইল *
-<input id="email" required type="email" autocomplete="email">
-</label>
-<label>বর্তমান ঠিকানা *
-<textarea id="presentAddress" required rows="2"></textarea>
-</label>
-<label>স্থায়ী ঠিকানা
-<textarea id="permanentAddress" rows="2"></textarea>
-</label>
-<label>জন্ম তারিখ *
-<input id="birthDate" type="date" required>
-</label>
-<label>কোন গণমাধ্যমে কর্মরত? *
-<input id="mediaName" required maxlength="150" placeholder="পত্রিকা/টিভি/অনলাইন পোর্টালের নাম">
-</label>
-<label>গণমাধ্যমে পদবি
-<input id="mediaDesignation" maxlength="100" placeholder="যেমন: উপজেলা প্রতিনিধি">
-</label>
-<label>পদবি/আবেদিত পরিচয়
-<select id="designation">
-<option>সাধারণ সদস্য</option>
-<option>সহযোগী সদস্য</option>
-</select>
-</label>
-<label>পেশা/প্রতিষ্ঠান
-<input id="workplace" maxlength="120">
-</label>
-<label>পূর্বে কোনো সাংবাদিক সংগঠনের সঙ্গে যুক্ত ছিলেন? *
-<select id="previousOrgStatus" required>
-<option value="">নির্বাচন করুন</option>
-<option value="yes">হ্যাঁ</option>
-<option value="no">না</option>
-</select>
-</label>
-<label>পূর্বের সংগঠনের নাম ও পদবি
-<textarea id="previousOrgDetails" rows="2" maxlength="500" placeholder="না থাকলে প্রযোজ্য নয় লিখুন"></textarea>
-</label>
-</div>
+  <form id="registerForm" hidden>
+    <h3>নতুন সদস্য আবেদন ফরম</h3>
 
-<section class="formsection">
-<h3>সদস্য হওয়ার আগ্রহের ব্যাখ্যা</h3>
-<label>কেন রিপোর্টার্স ইউনিটির সদস্য হতে চান? (সর্বোচ্চ ৫০০ শব্দ) *
-<textarea id="motivation" rows="7" required maxlength="4000" placeholder="সদস্য হতে চাওয়ার কারণ, সাংবাদিকতা ও সংগঠন সম্পর্কে আপনার প্রত্যাশা লিখুন"></textarea>
-</label>
-<small class="hint"><span id="wordCount">০</span>/৫০০ শব্দ</small>
+    <div class="grid">
+      <label>পূর্ণ নাম *
+        <input id="fullName" required maxlength="100">
+      </label>
+      <label>পিতা/স্বামীর নাম
+        <input id="guardianName" maxlength="100">
+      </label>
+      <label>মোবাইল নম্বর *
+        <input id="phone" type="tel" required maxlength="20">
+      </label>
+      <label>ইমেইল *
+        <input id="email" type="email" required autocomplete="email">
+      </label>
+      <label>বর্তমান ঠিকানা *
+        <textarea id="presentAddress" required rows="2"></textarea>
+      </label>
+      <label>স্থায়ী ঠিকানা
+        <textarea id="permanentAddress" rows="2"></textarea>
+      </label>
+      <label>জন্ম তারিখ *
+        <input id="birthDate" type="date" required>
+      </label>
+      <label>গণমাধ্যমের নাম *
+        <input id="mediaName" required maxlength="150">
+      </label>
+      <label>গণমাধ্যমে পদবি
+        <input id="mediaDesignation" maxlength="100" placeholder="যেমন: উপজেলা প্রতিনিধি">
+      </label>
+      <label>পেশা / প্রতিষ্ঠান
+        <input id="workplace" maxlength="120">
+      </label>
+      <label>আবেদিত সদস্য ক্যাটাগরি *
+        <select id="category" required>
+          <option value="">নির্বাচন করুন</option>
+          <option value="lifetime">আজীবন সদস্য</option>
+          <option value="permanent">স্থায়ী সদস্য</option>
+          <option value="associate">সহযোগী সদস্য</option>
+        </select>
+      </label>
+      <label>পূর্বে কোনো সাংবাদিক সংগঠনের সঙ্গে যুক্ত ছিলেন? *
+        <select id="previousOrgStatus" required>
+          <option value="">নির্বাচন করুন</option>
+          <option value="yes">হ্যাঁ</option>
+          <option value="no">না</option>
+        </select>
+      </label>
+      <label>পূর্বের সংগঠনের নাম ও পদবি
+        <textarea id="previousOrgDetails" rows="2" maxlength="500"></textarea>
+      </label>
+    </div>
+
+    <section class="formsection">
+      <h3>সদস্য হওয়ার আগ্রহের ব্যাখ্যা</h3>
+      <label>কেন রিপোর্টার্স ইউনিটির সদস্য হতে চান? *
+        <textarea id="motivation" rows="6" required maxlength="4000"></textarea>
+      </label>
+      <small class="hint"><span id="wordCount">০</span>/৫০০ শব্দ</small>
+    </section>
+
+    <section class="formsection">
+      <h3>প্রয়োজনীয় কাগজপত্র</h3>
+      <p class="hint">প্রয়োজনীয় কাগজপত্র সরাসরি সংগঠনের দায়িত্বপ্রাপ্ত কর্মকর্তার কাছে জমা দিতে হবে।</p>
+      <label>
+        <input id="docsReady" type="checkbox" required style="display:inline;width:auto">
+        প্রয়োজনীয় কাগজপত্র যাচাইয়ের জন্য সরাসরি জমা দেব।
+      </label>
+    </section>
+
+    <section class="formsection">
+      <h3>রেফারেন্স</h3>
+      <div class="grid">
+        <label>রেফারেন্সকারীর নাম *
+          <input id="refName" required maxlength="120">
+        </label>
+        <label>রেফারেন্সকারীর পদবি *
+          <input id="refDesignation" required maxlength="120">
+        </label>
+        <label>ঠিকানা *
+          <textarea id="refAddress" rows="2" required></textarea>
+        </label>
+        <label>মোবাইল নম্বর *
+          <input id="refPhone" type="tel" required maxlength="20">
+        </label>
+      </div>
+    </section>
+
+    <label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *
+      <input id="regPassword" type="password" minlength="6" required autocomplete="new-password">
+    </label>
+
+    <button class="primary" id="submitApplication" type="submit">
+      সদস্যপদের আবেদন জমা দিন
+    </button>
+  </form>
 </section>
 
-<section class="formsection">
-<h3>প্রয়োজনীয় কাগজপত্র</h3>
-<p class="hint">
-Firebase-এর বিনামূল্যের Spark প্ল্যানে এই প্রকল্পে Cloud Storage চালু করা যাচ্ছে না। তাই ব্যক্তিগত নথি অনলাইনে আপলোডের বদলে আবেদন অনুমোদনের সময় সভাপতি/সাধারণ সম্পাদকের কাছে নিরাপদে সরাসরি জমা দিতে হবে।
-</p>
-<label>
-<input id="docsReady" type="checkbox" required style="display:inline;width:auto">
-প্রয়োজনীয় কাগজপত্র (একাডেমিক সনদ, মিডিয়া আইডি, PID সনদ, NID ও পাসপোর্ট ছবি) যাচাইয়ের জন্য সরাসরি জমা দেব।
-</label>
-</section>
-
-<section class="formsection">
-<h3>রেফারেন্স</h3>
-<p class="hint">আপনার সদস্যপদ আবেদনের পক্ষে রেফারেন্সদাতার তথ্য দিন।</p>
-<div class="grid">
-<label>রেফারেন্সকারীর নাম *
-<input id="refName" required maxlength="120">
-</label>
-<label>পদবি *
-<input id="refDesignation" required maxlength="120">
-</label>
-<label>ঠিকানা *
-<textarea id="refAddress" rows="2" required></textarea>
-</label>
-<label>মোবাইল নম্বর *
-<input id="refPhone" type="tel" required maxlength="20">
-</label>
-</div>
-</section>
-
-<p class="hint">আবেদন জমা দেওয়ার পর সভাপতি/সাধারণ সম্পাদকের অনুমোদন প্রয়োজন হবে। আপলোড করা নথি শুধু অনুমোদিত প্রশাসক পর্যালোচনা করবেন।</p>
-
-<label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)
-<input id="regPassword" type="password" minlength="6" required autocomplete="new-password">
-</label>
-
-<button class="primary" id="submitApplication">সদস্যপদের আবেদন জমা দিন</button>
-</form>
-</section>
-
+<!-- COMMON DASHBOARD -->
 <section id="dashboard" class="panel" hidden>
-<div class="dashhead">
-<div>
-<h2 id="welcome">স্বাগতম</h2>
-<p id="memberState" class="hint"></p>
-</div>
-<button id="logout" class="secondary">লগআউট</button>
-</div>
-<div id="profile"></div>
-<div id="adminArea" hidden>
-<h3>অনুমোদনের অপেক্ষায়</h3>
-<div id="pendingList"></div>
-</div>
+  <div class="dashhead">
+    <div>
+      <h2 id="welcome">স্বাগতম</h2>
+      <p id="memberState" class="hint"></p>
+    </div>
+    <button id="logout" class="secondary" type="button">লগআউট</button>
+  </div>
+
+  <!-- MEMBER PROFILE -->
+  <section id="memberArea" hidden>
+    <h3>আমার সদস্য প্রোফাইল</h3>
+    <div id="profile"></div>
+
+    <h3>আমার মাসিক চাঁদা ও হিসাব</h3>
+    <div id="myFeeSummary"></div>
+
+    <h3>মাসওয়ারী জমার বিবরণ</h3>
+    <div id="myPaymentHistory"></div>
+
+    <h3>আমার ডিজিটাল আইডি কার্ড</h3>
+    <div id="myIdCard"></div>
+
+    <h3>আমার নোটিশ</h3>
+    <div id="myNotices"></div>
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+  <section id="adminArea" hidden>
+    <h3>প্রশাসনিক ড্যাশবোর্ড</h3>
+
+    <div class="formsection">
+      <h3>সারসংক্ষেপ</h3>
+      <div id="adminSummary"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>আবেদন ব্যবস্থাপনা</h3>
+      <div id="pendingList">
+        <p class="empty">আবেদন লোড হচ্ছে...</p>
+      </div>
+    </div>
+
+    <div class="formsection">
+      <h3>সদস্য তালিকা</h3>
+      <label>সদস্য খুঁজুন
+        <input id="memberSearch" type="search" placeholder="নাম বা সদস্য নম্বর লিখুন">
+      </label>
+      <label>সদস্য ক্যাটাগরি
+        <select id="memberCategoryFilter">
+          <option value="">সব ক্যাটাগরি</option>
+          <option value="lifetime">আজীবন সদস্য</option>
+          <option value="permanent">স্থায়ী সদস্য</option>
+          <option value="associate">সহযোগী সদস্য</option>
+        </select>
+      </label>
+      <label>সদস্যের অবস্থা
+        <select id="memberStatusFilter">
+          <option value="">সব সদস্য</option>
+          <option value="approved">অনুমোদিত</option>
+          <option value="pending">অপেক্ষমাণ</option>
+          <option value="rejected">প্রত্যাখ্যাত</option>
+          <option value="cancelled">বাতিল</option>
+        </select>
+      </label>
+      <div id="memberList">
+        <p class="empty">সদস্য তালিকা লোড হচ্ছে...</p>
+      </div>
+    </div>
+
+    <div class="formsection">
+      <h3>পদ ও চাঁদা নির্ধারণ</h3>
+      <p class="hint">এডমিন পদ তৈরি ও পরিবর্তন করতে পারবেন এবং প্রত্যেক পদের জন্য মাসিক চাঁদা নির্ধারণ করতে পারবেন।</p>
+      <div id="positionSettings"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>সদস্যভিত্তিক চাঁদা</h3>
+      <p class="hint">প্রত্যেক সদস্যের জন্য আলাদাভাবে মাসিক চাঁদা নির্ধারণ করা যাবে।</p>
+      <div id="individualFeeSettings"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>মাসিক টাকা জমা</h3>
+      <div id="paymentManagement"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>বকেয়া হিসাব ও নোটিশ</h3>
+      <div id="dueManagement"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>সদস্যের পদ ও ক্যাটাগরি পরিবর্তন</h3>
+      <p class="hint">বোর্ড মিটিংয়ের সিদ্ধান্ত অনুযায়ী পরিবর্তন করতে হবে। সিদ্ধান্তের রেফারেন্স ও পরিবর্তনের ইতিহাস সংরক্ষিত থাকবে।</p>
+      <div id="memberChangeManagement"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>আইডি কার্ড ব্যবস্থাপনা</h3>
+      <div id="idCardManagement"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>নোটিশ প্রকাশ</h3>
+      <div id="noticeManagement"></div>
+    </div>
+
+    <div class="formsection">
+      <h3>আর্থিক রিপোর্ট</h3>
+      <div id="financialReports"></div>
+    </div>
+  </section>
 </section>
 </main>
 
 <footer>
-সত্য, দায়িত্বশীলতা ও পেশাদার সাংবাদিকতা<br>
-© রিপোর্টার্স ইউনিটি, বাঘাইছড়ি
+  সত্য, দায়িত্বশীলতা ও পেশাদার সাংবাদিকতা<br>
+  © রিপোর্টার্স ইউনিটি, বাঘাইছড়ি
 </footer>
 
 <script type="module" src="app.js"></script>
