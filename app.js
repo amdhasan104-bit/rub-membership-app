@@ -1,3 +1,4 @@
+
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 
 import {
@@ -21,7 +22,7 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-// Firebase Web App Configuration
+// Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBIuvS3nvNcjdeh2dTMOTsSJbH6KZ5qOmE",
   authDomain: "reporter-s-unity-baghaichhari.firebaseapp.com",
@@ -31,6 +32,8 @@ const firebaseConfig = {
   appId: "1:443366391033:web:0146977c5aad478e323628",
   measurementId: "G-ZFQC050TK0"
 };
+
+const PRESIDENT_UID = 'x9FUnF9an0PxXM6TjSbJrWnad8w2';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -51,6 +54,21 @@ function message(t, err = false) {
 
 function clearMessage() {
   notice.hidden = true;
+}
+
+function errorText(e) {
+  const code = e.code || '';
+
+  const map = {
+    'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে।',
+    'auth/invalid-email': 'ইমেইল ঠিকানা সঠিক নয়।',
+    'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+    'auth/invalid-credential': 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।',
+    'permission-denied': 'Firestore Rules অনুযায়ী অনুমতি পাওয়া যায়নি।',
+    'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।'
+  };
+
+  return map[code] || ('সমস্যা হয়েছে: ' + (e.message || 'অজানা সমস্যা'));
 }
 
 // Login and registration tabs
@@ -111,15 +129,15 @@ $('registerForm').addEventListener('submit', async e => {
     return message('ব্যাখ্যাটি সর্বোচ্চ ৫০০ শব্দের মধ্যে রাখুন।', true);
   }
 
-  if (countWords(motivation) < 1) {
+  if (!countWords(motivation)) {
     return message('সদস্য হওয়ার কারণ লিখুন।', true);
   }
 
-  try {
-    if (!$('docsReady').checked) {
-      throw new Error('কাগজপত্র সরাসরি জমা দেওয়ার সম্মতি দিন।');
-    }
+  if (!$('docsReady').checked) {
+    return message('কাগজপত্র সরাসরি জমা দেওয়ার সম্মতি দিন।', true);
+  }
 
+  try {
     const cred = await createUserWithEmailAndPassword(
       auth,
       email,
@@ -128,8 +146,10 @@ $('registerForm').addEventListener('submit', async e => {
 
     message('আবেদন জমা হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন।');
 
-    await setDoc(doc(db, 'members', cred.user.uid), {
-      uid: cred.user.uid,
+    const uid = cred.user.uid;
+
+    await setDoc(doc(db, 'members', uid), {
+      uid: uid,
       fullName: $('fullName').value.trim(),
       guardianName: $('guardianName').value.trim(),
       phone: $('phone').value.trim(),
@@ -165,8 +185,11 @@ $('registerForm').addEventListener('submit', async e => {
     });
 
     message(
-      'আপনার অনলাইন আবেদন জমা হয়েছে। প্রয়োজনীয় কাগজপত্র সরাসরি জমা দিয়ে যাচাই সম্পন্ন করুন।'
+      'আপনার অনলাইন আবেদন সফলভাবে জমা হয়েছে। প্রয়োজনীয় কাগজপত্র সরাসরি জমা দিন।'
     );
+
+    $('registerForm').reset();
+    $('wordCount').textContent = '০';
 
   } catch (err) {
     message(errorText(err), true);
@@ -174,25 +197,26 @@ $('registerForm').addEventListener('submit', async e => {
 });
 
 // Logout
-$('logout').onclick = () => signOut(auth);
-
-// Error messages
-function errorText(e) {
-  const map = {
-    'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে।',
-    'auth/invalid-email': 'ইমেইল ঠিকানা সঠিক নয়।',
-    'auth/weak-password': 'আরও শক্তিশালী পাসওয়ার্ড দিন।',
-    'auth/invalid-credential': 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।',
-    'permission-denied': 'ডেটাবেজ অনুমতি/Rules পরীক্ষা প্রয়োজন।'
-  };
-
-  return map[e.code] || ('সমস্যা হয়েছে: ' + e.message);
-}
+$('logout').onclick = async () => {
+  try {
+    await signOut(auth);
+    clearMessage();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+};
 
 // Admin verification
 async function isAdmin(uid) {
-  const s = await getDoc(doc(db, 'admins', uid));
-  return s.exists() && s.data().active === true;
+  // President verification
+  if (uid === PRESIDENT_UID) {
+    return true;
+  }
+
+  // Other admin verification
+  const snap = await getDoc(doc(db, 'admins', uid));
+
+  return snap.exists() && snap.data().active === true;
 }
 
 // Safe HTML text
@@ -206,11 +230,30 @@ function safe(v = '') {
   }[c]));
 }
 
-// User dashboard
+// User and admin dashboard
 async function renderUser(user) {
   authBox.hidden = true;
   dash.hidden = false;
 
+  $('adminArea').hidden = true;
+  $('profile').innerHTML = '';
+  $('pendingList').innerHTML = '';
+
+  // প্রথমে Admin যাচাই
+  const admin = await isAdmin(user.uid);
+
+  if (admin) {
+    $('welcome').textContent = 'স্বাগতম, অ্যাডমিন';
+    $('memberState').textContent =
+      'আপনি প্রশাসক হিসেবে লগইন করেছেন।';
+
+    $('adminArea').hidden = false;
+
+    await renderPending();
+    return;
+  }
+
+  // সাধারণ সদস্যের প্রোফাইল
   const snap = await getDoc(doc(db, 'members', user.uid));
 
   if (!snap.exists()) {
@@ -222,7 +265,7 @@ async function renderUser(user) {
 
   const m = snap.data();
 
-  $('welcome').textContent = 'স্বাগতম, ' + m.fullName;
+  $('welcome').textContent = 'স্বাগতম, ' + (m.fullName || m.name || '');
 
   $('memberState').innerHTML =
     `<span class="status">${
@@ -236,7 +279,7 @@ async function renderUser(user) {
   $('profile').innerHTML = `
     <div class="profilebox">
       <b>সদস্য তথ্য</b>
-      <p>নাম: ${safe(m.fullName)}</p>
+      <p>নাম: ${safe(m.fullName || m.name)}</p>
       <p>মোবাইল: ${safe(m.phone)}</p>
       <p>ইমেইল: ${safe(m.email)}</p>
       <p>জন্ম তারিখ: ${safe(m.birthDate || 'তথ্য দেওয়া হয়নি')}</p>
@@ -251,69 +294,95 @@ async function renderUser(user) {
       <p>ঠিকানা: ${safe(m.presentAddress)}</p>
     </div>
   `;
-
-  if (await isAdmin(user.uid)) {
-    $('adminArea').hidden = false;
-    await renderPending();
-  }
 }
 
-// Pending member applications
+// Pending applications
 async function renderPending() {
-  const q = query(
-    collection(db, 'members'),
-    where('status', '==', 'pending')
-  );
+  const list = $('pendingList');
+  list.innerHTML = '<p class="empty">আবেদন খোঁজা হচ্ছে...</p>';
 
-  const rows = await getDocs(q);
+  try {
+    const q = query(
+      collection(db, 'members'),
+      where('status', '==', 'pending')
+    );
 
-  $('pendingList').innerHTML = '';
+    const rows = await getDocs(q);
 
-  if (rows.empty) {
-    $('pendingList').innerHTML =
-      '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
-    return;
+    list.innerHTML = '';
+
+    if (rows.empty) {
+      list.innerHTML =
+        '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
+      return;
+    }
+
+    rows.forEach(s => {
+      const m = s.data();
+      const el = document.createElement('div');
+
+      el.className = 'pending';
+
+      el.innerHTML = `
+        <b>${safe(m.fullName || m.name)}</b>
+        <p>মোবাইল: ${safe(m.phone)} · ${safe(m.email)}</p>
+        <p>পিতার/স্বামীর নাম: ${safe(m.guardianName)}</p>
+        <p>জন্ম তারিখ: ${safe(m.birthDate || 'তথ্য দেওয়া হয়নি')}</p>
+        <p>গণমাধ্যম: ${safe(m.mediaName || 'উল্লেখ নেই')}</p>
+        <p>গণমাধ্যমে পদবি: ${safe(m.mediaDesignation || 'উল্লেখ নেই')}</p>
+        <p>পূর্বের সংগঠন: ${
+          safe(m.previousOrgStatus === 'yes'
+            ? (m.previousOrgDetails || 'বিস্তারিত দেওয়া হয়নি')
+            : 'না')
+        }</p>
+        <p>বর্তমান ঠিকানা: ${safe(m.presentAddress)}</p>
+        <p>স্থায়ী ঠিকানা: ${safe(m.permanentAddress)}</p>
+        <p>সদস্য হওয়ার কারণ: ${safe(m.motivation || 'দেওয়া হয়নি')}</p>
+        <p>রেফারেন্স: ${safe(m.reference?.name || '')} · ${safe(m.reference?.designation || '')} · ${safe(m.reference?.phone || '')}</p>
+        <p>কাগজপত্র: সরাসরি জমা দিতে হবে; যাচাই বাকি।</p>
+        <button class="primary" data-approve="${safe(s.id)}">অনুমোদন</button>
+        <button class="secondary" data-reject="${safe(s.id)}">প্রত্যাখ্যান</button>
+      `;
+
+      list.append(el);
+    });
+
+    list.querySelectorAll('[data-approve]').forEach(b => {
+      b.onclick = () => approve(b.dataset.approve);
+    });
+
+    list.querySelectorAll('[data-reject]').forEach(b => {
+      b.onclick = () => reject(b.dataset.reject);
+    });
+
+  } catch (e) {
+    list.innerHTML =
+      '<p class="empty">আবেদন লোড করা যায়নি: ' +
+      safe(errorText(e)) +
+      '</p>';
   }
-
-  rows.forEach(s => {
-    const m = s.data();
-    const el = document.createElement('div');
-
-    el.className = 'pending';
-
-    el.innerHTML = `
-      <b>${safe(m.fullName)}</b>
-      <p>মোবাইল: ${safe(m.phone)} · ${safe(m.email)}</p>
-      <p>জন্ম তারিখ: ${safe(m.birthDate || 'তথ্য দেওয়া হয়নি')} · গণমাধ্যম: ${safe(m.mediaName || 'তথ্য দেওয়া হয়নি')}</p>
-      <p>গণমাধ্যমে পদবি: ${safe(m.mediaDesignation || 'উল্লেখ নেই')}</p>
-      <p>পূর্বের সংগঠন: ${
-        safe(m.previousOrgStatus === 'yes'
-          ? (m.previousOrgDetails || 'বিস্তারিত দেওয়া হয়নি')
-          : 'না')
-      }</p>
-      <p>ঠিকানা: ${safe(m.presentAddress)}</p>
-      <p>সদস্য হওয়ার কারণ: ${safe(m.motivation || 'দেওয়া হয়নি')}</p>
-      <p>রেফারেন্স: ${safe(m.reference?.name || '')} · ${safe(m.reference?.designation || '')} · ${safe(m.reference?.phone || '')}</p>
-      <p>কাগজপত্র: আবেদনকারী সরাসরি জমা দেবেন; যাচাই বাকি।</p>
-      <button class="primary" data-approve="${s.id}">অনুমোদন</button>
-      <button class="secondary" data-reject="${s.id}">প্রত্যাখ্যান</button>
-    `;
-
-    $('pendingList').append(el);
-  });
-
-  document.querySelectorAll('[data-approve]').forEach(b => {
-    b.onclick = () => approve(b.dataset.approve);
-  });
-
-  document.querySelectorAll('[data-reject]').forEach(b => {
-    b.onclick = () => reject(b.dataset.reject);
-  });
 }
 
 // Approve application
 async function approve(uid) {
   try {
+    const admin = await isAdmin(auth.currentUser?.uid || '');
+
+    if (!admin) {
+      throw new Error('আপনার অ্যাডমিন অনুমতি নেই।');
+    }
+
+    const memberRef = doc(db, 'members', uid);
+    const memberSnap = await getDoc(memberRef);
+
+    if (!memberSnap.exists()) {
+      throw new Error('আবেদনটি পাওয়া যায়নি।');
+    }
+
+    if (memberSnap.data().status !== 'pending') {
+      throw new Error('এই আবেদনটি ইতিমধ্যে পর্যালোচনা করা হয়েছে।');
+    }
+
     const q = query(
       collection(db, 'members'),
       where('status', '==', 'approved')
@@ -321,13 +390,14 @@ async function approve(uid) {
 
     const approved = await getDocs(q);
     const n = approved.size + 1;
+    const year = new Date().getFullYear();
 
-    await updateDoc(doc(db, 'members', uid), {
+    await updateDoc(memberRef, {
       status: 'approved',
       memberNo: 'RUB-' + String(n).padStart(3, '0'),
       approvedAt: serverTimestamp(),
-      membershipStart: `${new Date().getFullYear()}-01-01`,
-      membershipEnd: `${new Date().getFullYear()}-12-31`
+      membershipStart: `${year}-01-01`,
+      membershipEnd: `${year}-12-31`
     });
 
     message('সদস্য আবেদন অনুমোদিত হয়েছে।');
@@ -341,7 +411,20 @@ async function approve(uid) {
 // Reject application
 async function reject(uid) {
   try {
-    await updateDoc(doc(db, 'members', uid), {
+    const admin = await isAdmin(auth.currentUser?.uid || '');
+
+    if (!admin) {
+      throw new Error('আপনার অ্যাডমিন অনুমতি নেই।');
+    }
+
+    const memberRef = doc(db, 'members', uid);
+    const snap = await getDoc(memberRef);
+
+    if (!snap.exists() || snap.data().status !== 'pending') {
+      throw new Error('আবেদনটি পাওয়া যায়নি অথবা ইতিমধ্যে পর্যালোচনা হয়েছে।');
+    }
+
+    await updateDoc(memberRef, {
       status: 'rejected',
       rejectedAt: serverTimestamp()
     });
@@ -357,16 +440,20 @@ async function reject(uid) {
 // Authentication state
 onAuthStateChanged(auth, user => {
   if (user) {
-    renderUser(user).catch(e => message(errorText(e), true));
+    renderUser(user).catch(e => {
+      message(errorText(e), true);
+    });
   } else {
     authBox.hidden = false;
     dash.hidden = true;
+    $('adminArea').hidden = true;
   }
 });
 
 // Service worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js')
+      .catch(err => console.error('Service worker error:', err));
   });
 }
