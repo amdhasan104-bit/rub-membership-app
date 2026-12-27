@@ -109,6 +109,11 @@ test('admins may update approved member business fields but cannot add arbitrary
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { isAdmin: true }));
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { uid: 'other-user' }));
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { role: 'admin' }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { monthlyDues: -1 }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { monthlyDues: 1000001 }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { category: 'superadmin' }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { status: 'superadmin' }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { roleName: 'x'.repeat(101) }));
 });
 
 test('only admins can move a record to trash and only within 30 days can restore', async () => {
