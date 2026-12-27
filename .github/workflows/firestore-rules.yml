@@ -18,6 +18,8 @@ on:
       - 'firebase.json'
       - 'tests/**'
       - 'package.json'
+      - 'app.js'
+      - 'sw.js'
       - '.github/workflows/firestore-rules.yml'
 
 permissions:
