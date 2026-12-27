@@ -20,6 +20,7 @@ import {
   where,
   updateDoc,
   addDoc,
+  writeBatch,
   serverTimestamp,
   orderBy
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -555,7 +556,9 @@ async function approve(uid) {
     const memberNo = 'RUB-' + String(approvedCount + 1).padStart(3, '0');
     const year = currentYear();
 
-    await updateDoc(doc(db, 'members', uid), {
+    // Commit approval and its audit record atomically.
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'members', uid), {
       status: 'approved',
       memberNo,
       category: m.appliedCategory || 'associate',
@@ -567,7 +570,7 @@ async function approve(uid) {
       approvedBy: auth.currentUser.uid
     });
 
-    await setDoc(doc(db, 'memberHistory', uid + '_initial'), {
+    batch.set(doc(db, 'memberHistory', uid + '_initial'), {
       uid,
       type: 'approval',
       newCategory: m.appliedCategory || 'associate',
@@ -576,6 +579,7 @@ async function approve(uid) {
       changedBy: auth.currentUser.uid,
       changedAt: serverTimestamp()
     });
+    await batch.commit();
 
     message('সদস্য আবেদন অনুমোদিত হয়েছে। সদস্য নম্বর: ' + memberNo);
     await renderAdmin();
@@ -1007,7 +1011,9 @@ async function saveMemberChanges() {
   }
 
   try {
-    await updateDoc(doc(db, 'members', m.id), {
+    // Commit the member change and its audit history atomically.
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'members', m.id), {
       roleName: newRole,
       role: 'member',
       category: newCategory,
@@ -1015,7 +1021,8 @@ async function saveMemberChanges() {
       lastChangedBy: auth.currentUser.uid
     });
 
-    await addDoc(collection(db, 'memberHistory'), {
+    const historyRef = doc(collection(db, 'memberHistory'));
+    batch.set(historyRef, {
       uid: m.id,
       memberName: m.fullName,
       oldRole: m.roleName || '',
@@ -1027,6 +1034,7 @@ async function saveMemberChanges() {
       changedBy: auth.currentUser.uid,
       changedAt: serverTimestamp()
     });
+    await batch.commit();
 
     message('সদস্যের পদ ও ক্যাটাগরি পরিবর্তন সংরক্ষণ হয়েছে।');
     await renderAdmin();
