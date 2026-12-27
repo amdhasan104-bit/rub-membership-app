@@ -111,7 +111,10 @@ service cloud.firestore {
           'approvedAt', 'membershipStart', 'approvedBy',
           'rejectedAt', 'rejectedBy', 'cancelledAt', 'cancelledBy',
           'cancellationNote', 'duesUpdatedAt', 'duesUpdatedBy',
-          'lastChangeAt', 'lastChangedBy'
+          'lastChangeAt', 'lastChangedBy',
+          'officeFeeReceived', 'officeMeetingDate', 'officeDecision',
+          'officeCommitteeReview', 'officeRemarks', 'officeSecretarySignature',
+          'officePresidentSignature', 'officeReviewedAt', 'officeReviewedBy'
         ])
         && (!changed.hasAny(['status'])
           || request.resource.data.status in ['pending', 'approved', 'rejected', 'cancelled'])
@@ -147,7 +150,30 @@ service cloud.firestore {
         && (!changed.hasAny(['duesUpdatedAt']) || request.resource.data.duesUpdatedAt is timestamp)
         && (!changed.hasAny(['duesUpdatedBy']) || request.resource.data.duesUpdatedBy == request.auth.uid)
         && (!changed.hasAny(['lastChangeAt']) || request.resource.data.lastChangeAt is timestamp)
-        && (!changed.hasAny(['lastChangedBy']) || request.resource.data.lastChangedBy == request.auth.uid);
+        && (!changed.hasAny(['lastChangedBy']) || request.resource.data.lastChangedBy == request.auth.uid)
+        && (!changed.hasAny(['officeFeeReceived'])
+          || (request.resource.data.officeFeeReceived is number
+            && request.resource.data.officeFeeReceived >= 0
+            && request.resource.data.officeFeeReceived <= 1000000))
+        && (!changed.hasAny(['officeMeetingDate'])
+          || (request.resource.data.officeMeetingDate is string
+            && request.resource.data.officeMeetingDate.size() <= 20))
+        && (!changed.hasAny(['officeDecision'])
+          || request.resource.data.officeDecision in ['pending', 'approved', 'rejected', 'deferred'])
+        && (!changed.hasAny(['officeCommitteeReview'])
+          || (request.resource.data.officeCommitteeReview is string
+            && request.resource.data.officeCommitteeReview.size() <= 1000))
+        && (!changed.hasAny(['officeRemarks'])
+          || (request.resource.data.officeRemarks is string
+            && request.resource.data.officeRemarks.size() <= 1000))
+        && (!changed.hasAny(['officeSecretarySignature'])
+          || (request.resource.data.officeSecretarySignature is string
+            && request.resource.data.officeSecretarySignature.size() <= 120))
+        && (!changed.hasAny(['officePresidentSignature'])
+          || (request.resource.data.officePresidentSignature is string
+            && request.resource.data.officePresidentSignature.size() <= 120))
+        && (!changed.hasAny(['officeReviewedAt']) || request.resource.data.officeReviewedAt is timestamp)
+        && (!changed.hasAny(['officeReviewedBy']) || request.resource.data.officeReviewedBy == request.auth.uid);
     }
 
     match /members/{uid} {

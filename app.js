@@ -738,6 +738,22 @@ async function renderPending() {
         <p>স্থায়ী ঠিকানা: ${safe(m.permanentAddress)}</p>
         <p>আবেদনের কারণ: ${safe(m.motivation)}</p>
         <p>রেফারেন্স: ${safe(m.reference?.name)} · ${safe(m.reference?.phone)}</p>
+        <h4>অফিস ব্যবহারের জন্য</h4>
+        <div class="grid">
+          <label>জমাকৃত ফি (টাকা)<input type="number" min="0" max="1000000" data-member-office="feeReceived" data-member-id="${safe(m.id)}" value="${safe(m.officeFeeReceived ?? '')}"></label>
+          <label>সাধারণ সভার তারিখ<input type="date" data-member-office="meetingDate" data-member-id="${safe(m.id)}" value="${safe(m.officeMeetingDate || '')}"></label>
+          <label>আবেদনের সিদ্ধান্ত<select data-member-office="decision" data-member-id="${safe(m.id)}">
+            <option value="pending" ${(m.officeDecision || 'pending') === 'pending' ? 'selected' : ''}>সিদ্ধান্ত অপেক্ষমাণ</option>
+            <option value="approved" ${m.officeDecision === 'approved' ? 'selected' : ''}>অনুমোদিত</option>
+            <option value="rejected" ${m.officeDecision === 'rejected' ? 'selected' : ''}>প্রত্যাখ্যাত</option>
+            <option value="deferred" ${m.officeDecision === 'deferred' ? 'selected' : ''}>স্থগিত</option>
+          </select></label>
+          <label>কার্যনির্বাহী কমিটির সুপারিশ<textarea rows="2" data-member-office="committeeReview" data-member-id="${safe(m.id)}">${safe(m.officeCommitteeReview || '')}</textarea></label>
+          <label>মন্তব্য<textarea rows="2" data-member-office="remarks" data-member-id="${safe(m.id)}">${safe(m.officeRemarks || '')}</textarea></label>
+          <label>সাধারণ সম্পাদকের স্বাক্ষর<input data-member-office="secretarySignature" data-member-id="${safe(m.id)}" value="${safe(m.officeSecretarySignature || '')}"></label>
+          <label>সভাপতির স্বাক্ষর<input data-member-office="presidentSignature" data-member-id="${safe(m.id)}" value="${safe(m.officePresidentSignature || '')}"></label>
+        </div>
+        <button class="secondary" type="button" data-member-office-save="${safe(m.id)}">অফিসের তথ্য সংরক্ষণ</button>
         <button class="primary" data-approve="${safe(m.id)}">অনুমোদন</button>
         <button class="secondary" data-reject="${safe(m.id)}">প্রত্যাখ্যান</button>
         <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
@@ -745,6 +761,9 @@ async function renderPending() {
     `).join('')
     : '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
 
+  list.querySelectorAll('[data-member-office-save]').forEach(b => {
+    b.onclick = () => saveMemberOfficeReview(b.dataset.memberOfficeSave);
+  });
   list.querySelectorAll('[data-approve]').forEach(b => {
     b.onclick = () => approve(b.dataset.approve);
   });
@@ -754,6 +773,45 @@ async function renderPending() {
   list.querySelectorAll('[data-trash-member]').forEach(b => {
     b.onclick = () => moveMemberToTrash(b.dataset.trashMember);
   });
+}
+
+async function saveMemberOfficeReview(uid) {
+  const field = name => document.querySelector('[data-member-id="' + uid + '"][data-member-office="' + name + '"]');
+  const feeReceived = Number(field('feeReceived')?.value || 0);
+  const meetingDate = field('meetingDate')?.value || '';
+  const decision = field('decision')?.value || 'pending';
+  const committeeReview = field('committeeReview')?.value.trim() || '';
+  const remarks = field('remarks')?.value.trim() || '';
+  const secretarySignature = field('secretarySignature')?.value.trim() || '';
+  const presidentSignature = field('presidentSignature')?.value.trim() || '';
+  if (!Number.isFinite(feeReceived) || feeReceived < 0 || feeReceived > 1000000) {
+    return message('জমাকৃত ফি ০ থেকে ১০,০০,০০০ টাকার মধ্যে লিখুন।', true);
+  }
+  if (!['pending', 'approved', 'rejected', 'deferred'].includes(decision)) {
+    return message('সঠিক সিদ্ধান্ত নির্বাচন করুন।', true);
+  }
+  if ([committeeReview, remarks].some(v => v.length > 1000) ||
+      [secretarySignature, presidentSignature].some(v => v.length > 120)) {
+    return message('মন্তব্য সর্বোচ্চ ১০০০ এবং স্বাক্ষরের নাম সর্বোচ্চ ১২০ অক্ষর হতে পারবে।', true);
+  }
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    await updateDoc(doc(db, 'members', uid), {
+      officeFeeReceived: feeReceived,
+      officeMeetingDate: meetingDate,
+      officeDecision: decision,
+      officeCommitteeReview: committeeReview,
+      officeRemarks: remarks,
+      officeSecretarySignature: secretarySignature,
+      officePresidentSignature: presidentSignature,
+      officeReviewedAt: serverTimestamp(),
+      officeReviewedBy: auth.currentUser.uid
+    });
+    message('নতুন সদস্য আবেদনের অফিস-ব্যবহারের তথ্য সংরক্ষণ হয়েছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
 }
 
 async function approve(uid) {
