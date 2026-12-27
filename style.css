@@ -348,3 +348,29 @@ button.danger {
 button.danger:hover {
   background: #ffe2e2;
 }
+
+
+/* Paper-form layout for the original membership and renewal documents */
+.paper-form {
+  background: #fff;
+  color: #172b36;
+  border: 1px solid #d6dfdf;
+  border-radius: 10px;
+  padding: 18px;
+  line-height: 1.8;
+}
+.paper-heading { text-align: center; margin-bottom: 22px; }
+.paper-heading h2 { margin: 4px 0; font-size: 18px; }
+.paper-heading h3 { margin: 12px 0; }
+.paper-form h4 { margin: 22px 0 10px; border-bottom: 1px solid #839397; padding-bottom: 5px; }
+.paper-form ol { padding-left: 25px; }
+.paper-form li { margin: 7px 0; }
+.paper-form input[type="radio"] { display: inline-block; width: auto; margin-right: 5px; }
+.paper-form label { font-weight: 500; }
+.paper-form .grid { gap: 8px 12px; }
+@media print {
+  body * { visibility: hidden; }
+  #memberRenewalForm, #memberRenewalForm * { visibility: visible; }
+  #memberRenewalForm { position: absolute; inset: 0; width: 100%; border: 0; }
+  #memberRenewalForm button { display: none; }
+}
