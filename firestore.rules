@@ -17,69 +17,205 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true);
     }
 
+    function validMemberApplication(uid) {
+      return request.resource.data.keys().hasOnly([
+          'uid', 'fullName', 'guardianName', 'phone', 'email',
+          'presentAddress', 'permanentAddress', 'birthDate',
+          'mediaName', 'mediaDesignation', 'workplace',
+          'previousOrgStatus', 'previousOrgDetails', 'motivation',
+          'appliedCategory', 'category', 'role', 'roleName',
+          'monthlyDues', 'documents', 'reference', 'status',
+          'memberNo', 'createdAt', 'membershipYear'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'fullName', 'phone', 'email', 'presentAddress',
+          'birthDate', 'mediaName', 'previousOrgStatus', 'motivation',
+          'appliedCategory', 'category', 'role', 'status',
+          'memberNo', 'createdAt', 'membershipYear', 'documents', 'reference'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'member'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.memberNo == null
+        && request.resource.data.category == null
+        && request.resource.data.monthlyDues == null
+        && request.resource.data.appliedCategory in ['lifetime', 'permanent', 'associate']
+        && request.resource.data.previousOrgStatus in ['yes', 'no']
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.fullName.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() > 0
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.presentAddress is string
+        && request.resource.data.presentAddress.size() <= 1000
+        && request.resource.data.motivation is string
+        && request.resource.data.motivation.size() > 0
+        && request.resource.data.motivation.size() <= 4000
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.membershipYear is int
+        && request.resource.data.documents is map
+        && request.resource.data.documents.keys().hasOnly(['submissionMethod', 'verified'])
+        && request.resource.data.documents.submissionMethod == 'in_person'
+        && request.resource.data.documents.verified == false
+        && request.resource.data.reference is map
+        && request.resource.data.reference.keys().hasOnly(['name', 'designation', 'address', 'phone']);
+    }
+
     function validTrashUpdate() {
-      return request.resource.data.deletedAt is timestamp
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'deletedAt', 'deletedBy', 'restoreUntil', 'deletedFromStatus'
+        ])
+        && request.resource.data.deletedAt is timestamp
+        && request.resource.data.deletedAt <= request.time
+        && request.resource.data.deletedAt >= request.time - duration.value(5, 'm')
         && request.resource.data.deletedBy == request.auth.uid
         && request.resource.data.restoreUntil is timestamp
         && request.resource.data.restoreUntil > request.time
-        && request.resource.data.restoreUntil <= request.time + duration.value(30, 'd');
+        && request.resource.data.restoreUntil <= request.time + duration.value(30, 'd')
+        && request.resource.data.deletedFromStatus == resource.data.status;
     }
 
     function validRestore() {
-      return request.resource.data.get('deletedAt', null) == null
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'deletedAt', 'deletedBy', 'restoreUntil', 'deletedFromStatus'
+        ])
+        && request.resource.data.get('deletedAt', null) == null
+        && request.resource.data.get('deletedBy', null) == null
+        && request.resource.data.get('restoreUntil', null) == null
+        && request.resource.data.get('deletedFromStatus', null) == null
+        && resource.data.restoreUntil is timestamp
         && request.time <= resource.data.restoreUntil;
+    }
+
+    function validAdminMemberEdit() {
+      return request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == 'member'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'memberNo', 'category', 'roleName', 'monthlyDues',
+          'approvedAt', 'membershipStart', 'approvedBy',
+          'rejectedAt', 'rejectedBy', 'cancelledAt', 'cancelledBy',
+          'cancellationNote', 'duesUpdatedAt', 'duesUpdatedBy',
+          'lastChangeAt', 'lastChangedBy'
+        ]);
     }
 
     match /members/{uid} {
       allow create: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.uid == uid
-        && request.resource.data.role == 'member'
-        && request.resource.data.status == 'pending'
-        && request.resource.data.memberNo == null
-        && request.resource.data.get('deletedAt', null) == null;
+        && validMemberApplication(uid);
 
-      // Members may read only their own record; admins may read all records.
-      // The application blocks dashboard access when deletedAt is set.
       allow read: if admin() || (signedIn() && request.auth.uid == uid);
 
-      // Existing active records may be updated by admins. A trashed record can
-      // only be restored within its recorded 30-day recovery window.
       allow update: if admin() && (
         resource.data.get('deletedAt', null) == null
           ? (
               request.resource.data.get('deletedAt', null) == null
-              || validTrashUpdate()
+                ? validAdminMemberEdit()
+                : validTrashUpdate()
             )
           : validRestore()
       );
 
-      // Permanent deletion is intentionally disabled; use the 30-day trash.
+      // Member records are never hard-deleted from a client.
       allow delete: if false;
     }
 
     match /payments/{paymentId} {
       allow read: if admin()
         || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create, update, delete: if admin();
+
+      // Append-only accounting ledger. Corrections should be new, auditable entries.
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'memberName', 'memberNo', 'month', 'year', 'amount',
+          'paymentDate', 'receiptNo', 'note', 'recordedAt', 'recordedBy'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'month', 'year', 'amount', 'paymentDate',
+          'recordedAt', 'recordedBy'
+        ])
+        && request.resource.data.uid is string
+        && exists(/databases/$(database)/documents/members/$(request.resource.data.uid))
+        && get(/databases/$(database)/documents/members/$(request.resource.data.uid)).data.status == 'approved'
+        && get(/databases/$(database)/documents/members/$(request.resource.data.uid)).data.get('deletedAt', null) == null
+        && request.resource.data.month is int
+        && request.resource.data.month >= 1
+        && request.resource.data.month <= 12
+        && request.resource.data.year is int
+        && request.resource.data.year >= 2000
+        && request.resource.data.year <= 2100
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 10000000
+        && request.resource.data.paymentDate is string
+        && request.resource.data.recordedAt is timestamp
+        && request.resource.data.recordedBy == request.auth.uid;
+
+      allow update, delete: if false;
     }
 
     match /duesSettings/{settingId} {
-      allow read, write: if admin();
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['roleName', 'monthlyAmount', 'createdAt', 'createdBy'])
+        && request.resource.data.roleName is string
+        && request.resource.data.roleName.size() > 0
+        && request.resource.data.roleName.size() <= 100
+        && request.resource.data.monthlyAmount is number
+        && request.resource.data.monthlyAmount >= 0
+        && request.resource.data.monthlyAmount <= 1000000
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'monthlyAmount', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.monthlyAmount is number
+        && request.resource.data.monthlyAmount >= 0
+        && request.resource.data.monthlyAmount <= 1000000
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
     }
 
     match /memberHistory/{historyId} {
-      allow read, write: if admin();
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'type', 'memberName', 'oldRole', 'newRole',
+          'oldCategory', 'newCategory', 'decisionDate',
+          'decisionReference', 'changedBy', 'changedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.changedBy == request.auth.uid
+        && request.resource.data.changedAt is timestamp
+        && request.resource.data.decisionReference is string
+        && request.resource.data.decisionReference.size() <= 500;
+      allow update, delete: if false;
     }
 
     match /notices/{noticeId} {
       allow read: if signedIn();
-      allow create, update, delete: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['title', 'body', 'createdAt', 'createdBy'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 150
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 10000
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid;
+      // Published notices are immutable; publish a corrected notice instead.
+      allow update, delete: if false;
     }
 
     match /admins/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
-      // Admin accounts must be provisioned by the project owner.
+      // Admin accounts are provisioned outside the client application.
       allow write: if false;
     }
   }
