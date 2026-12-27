@@ -45,6 +45,7 @@ const $ = id => document.getElementById(id);
 let currentMember = null;
 let currentIsAdmin = false;
 let allMembers = [];
+let trashedMembers = [];
 let allPayments = [];
 let allPositions = [];
 let selectedMemberId = null;
@@ -299,6 +300,12 @@ async function renderUser(user) {
     return;
   }
 
+  if (snap.data().deletedAt) {
+    $('welcome').textContent = 'অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয়';
+    $('memberState').textContent = 'আপনার সদস্য তথ্য ট্র্যাশে আছে। পুনরুদ্ধারের জন্য প্রশাসকের সঙ্গে যোগাযোগ করুন।';
+    return;
+  }
+
   currentMember = { id: snap.id, ...snap.data() };
   const m = currentMember;
 
@@ -458,6 +465,7 @@ async function renderAdmin() {
   renderAdminSummary();
   renderPending();
   renderMemberList();
+  renderTrash();
   renderPositionSettings();
   renderIndividualFeeSettings();
   renderPaymentManagement();
@@ -475,7 +483,9 @@ async function loadAdminData() {
     getDocs(collection(db, 'duesSettings'))
   ]);
 
-  allMembers = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const memberRecords = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  trashedMembers = memberRecords.filter(m => !!m.deletedAt);
+  allMembers = memberRecords.filter(m => !m.deletedAt);
   allPayments = paymentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   allPositions = positionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
@@ -518,6 +528,7 @@ async function renderPending() {
         <p>রেফারেন্স: ${safe(m.reference?.name)} · ${safe(m.reference?.phone)}</p>
         <button class="primary" data-approve="${safe(m.id)}">অনুমোদন</button>
         <button class="secondary" data-reject="${safe(m.id)}">প্রত্যাখ্যান</button>
+        <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
       </div>
     `).join('')
     : '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
@@ -527,6 +538,9 @@ async function renderPending() {
   });
   list.querySelectorAll('[data-reject]').forEach(b => {
     b.onclick = () => reject(b.dataset.reject);
+  });
+  list.querySelectorAll('[data-trash-member]').forEach(b => {
+    b.onclick = () => moveMemberToTrash(b.dataset.trashMember);
   });
 }
 
@@ -610,6 +624,57 @@ async function cancelOldPending() {
   }
 }
 
+
+// Admin soft-delete and 30-day recovery. Payment documents are not modified.
+async function moveMemberToTrash(uid) {
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    const m = allMembers.find(x => x.id === uid);
+    if (!m) throw new Error('রেকর্ডটি পাওয়া যায়নি বা ইতিমধ্যে ট্র্যাশে আছে।');
+    if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” ট্র্যাশে পাঠাবেন? ৩০ দিনের মধ্যে ফিরিয়ে আনা যাবে। পেমেন্টের ইতিহাস মুছবে না।')) return;
+    const now = new Date();
+    await updateDoc(doc(db, 'members', uid), {
+      deletedAt: now,
+      deletedBy: auth.currentUser.uid,
+      restoreUntil: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+      deletedFromStatus: m.status || null
+    });
+    message('রেকর্ড ট্র্যাশে পাঠানো হয়েছে। ৩০ দিনের মধ্যে পুনরুদ্ধার করা যাবে।');
+    await renderAdmin();
+  } catch (e) { message(errorText(e), true); }
+}
+
+function renderTrash() {
+  const root = $('trashManagement');
+  if (!root) return;
+  root.innerHTML = trashedMembers.length ? trashedMembers.map(m => {
+    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    const expired = until && until.getTime() < Date.now();
+    return `<div class="profilebox">
+      <b>${safe(m.fullName || 'নাম নেই')}</b>
+      <p>ইমেইল: ${safe(m.email || '')} · মোবাইল: ${safe(m.phone || '')}</p>
+      <p>আগের অবস্থা: ${safe(statusName(m.deletedFromStatus || m.status))}</p>
+      <p>পুনরুদ্ধারের শেষ সময়: ${safe(until ? until.toLocaleString('bn-BD') : 'সময় পাওয়া যায়নি')}</p>
+      ${expired ? '<p class="hint">৩০ দিনের সময় শেষ; প্রশাসনিক যাচাইয়ের পর নিরাপদ স্থায়ী অপসারণ প্রয়োজন।</p>' : '<button class="secondary" data-restore-member="' + safe(m.id) + '">পুনরুদ্ধার</button>'}
+    </div>`;
+  }).join('') : '<p class="empty">ট্র্যাশে কোনো রেকর্ড নেই।</p>';
+  root.querySelectorAll('[data-restore-member]').forEach(b => b.onclick = () => restoreMember(b.dataset.restoreMember));
+}
+
+async function restoreMember(uid) {
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    const m = trashedMembers.find(x => x.id === uid);
+    if (!m) throw new Error('ট্র্যাশ রেকর্ড পাওয়া যায়নি।');
+    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    if (until && until.getTime() < Date.now()) throw new Error('পুনরুদ্ধারের ৩০ দিনের সময় শেষ হয়েছে।');
+    if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” পুনরুদ্ধার করবেন?')) return;
+    await updateDoc(doc(db, 'members', uid), { deletedAt: null, deletedBy: null, restoreUntil: null, deletedFromStatus: null });
+    message('রেকর্ড পুনরুদ্ধার হয়েছে।');
+    await renderAdmin();
+  } catch (e) { message(errorText(e), true); }
+}
+
 // Member list and search
 function renderMemberList() {
   const search = ($('memberSearch').value || '').toLowerCase();
@@ -636,6 +701,7 @@ function renderMemberList() {
         <p>ক্যাটাগরি: ${safe(categoryName(m.category || m.appliedCategory))}</p>
         <p>অবস্থা: ${safe(statusName(m.status))}</p>
         <button class="secondary" data-select-member="${safe(m.id)}">প্রোফাইল ও ব্যবস্থাপনা</button>
+        <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
       </div>
     `).join('')
     : '<p class="empty">কোনো সদস্য পাওয়া যায়নি।</p>';
@@ -645,6 +711,9 @@ function renderMemberList() {
       selectedMemberId = b.dataset.selectMember;
       renderSelectedMember();
     };
+  });
+  $('memberList').querySelectorAll('[data-trash-member]').forEach(b => {
+    b.onclick = () => moveMemberToTrash(b.dataset.trashMember);
   });
 }
 
