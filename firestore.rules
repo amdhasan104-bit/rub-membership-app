@@ -249,6 +249,72 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /committeeMembers/{committeeId} {
+      // Public committee details intentionally exclude personal phone numbers.
+      allow read: if true;
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'committeeType', 'name', 'position', 'mediaName', 'sortOrder',
+          'active', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.committeeType in ['executive', 'advisory']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.position is string
+        && request.resource.data.position.size() > 0
+        && request.resource.data.position.size() <= 100
+        && request.resource.data.mediaName is string
+        && request.resource.data.mediaName.size() <= 150
+        && request.resource.data.sortOrder is int
+        && request.resource.data.sortOrder >= 0
+        && request.resource.data.sortOrder <= 10000
+        && request.resource.data.active is bool
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'committeeType', 'name', 'position', 'mediaName', 'sortOrder',
+          'active', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.committeeType in ['executive', 'advisory']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.position is string
+        && request.resource.data.position.size() > 0
+        && request.resource.data.position.size() <= 100
+        && request.resource.data.mediaName is string
+        && request.resource.data.mediaName.size() <= 150
+        && request.resource.data.sortOrder is int
+        && request.resource.data.sortOrder >= 0
+        && request.resource.data.sortOrder <= 10000
+        && request.resource.data.active is bool
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /committeeContacts/{committeeId} {
+      // Personal contact details are restricted to administrators.
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['phone', 'createdAt', 'createdBy'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'phone', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
     match /admins/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
       // Admin accounts are provisioned outside the client application.
