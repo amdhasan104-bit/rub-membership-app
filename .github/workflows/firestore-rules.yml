@@ -8,6 +8,8 @@ on:
       - 'firebase.json'
       - 'tests/**'
       - 'package.json'
+      - 'app.js'
+      - 'sw.js'
       - '.github/workflows/firestore-rules.yml'
   push:
     branches: [admin-trash-recovery]
@@ -38,6 +40,10 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm install
+      - name: Check application JavaScript syntax
+        run: |
+          node --check app.js
+          node --check sw.js
       - name: Check dependency vulnerabilities
         run: npm run audit:security
       - name: Run Firestore Emulator security tests
