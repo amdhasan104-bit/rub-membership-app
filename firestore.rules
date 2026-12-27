@@ -1,24 +1,86 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function admin() {
-      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    function signedIn() {
+      return request.auth != null;
     }
+
+    function isPresident() {
+      return signedIn()
+        && request.auth.uid == 'x9FUnF9an0PxXM6TjSbJrWnad8w2';
+    }
+
+    function admin() {
+      return isPresident()
+        || (signedIn()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true);
+    }
+
+    function validTrashUpdate() {
+      return request.resource.data.deletedAt is timestamp
+        && request.resource.data.deletedBy == request.auth.uid
+        && request.resource.data.restoreUntil is timestamp
+        && request.resource.data.restoreUntil > request.time
+        && request.resource.data.restoreUntil <= request.time + duration.value(30, 'd');
+    }
+
+    function validRestore() {
+      return request.resource.data.get('deletedAt', null) == null
+        && request.time <= resource.data.restoreUntil;
+    }
+
     match /members/{uid} {
-      allow create: if signedIn() && request.auth.uid == uid
+      allow create: if signedIn()
+        && request.auth.uid == uid
         && request.resource.data.uid == uid
         && request.resource.data.role == 'member'
         && request.resource.data.status == 'pending'
-        && request.resource.data.memberNo == null;
-      allow read: if admin() || (signedIn() && request.auth.uid == uid && resource.data.get('deletedAt', null) == null);
-      allow update: if admin();
-      allow delete: if admin();
+        && request.resource.data.memberNo == null
+        && request.resource.data.get('deletedAt', null) == null;
+
+      // Members may read only their own record; admins may read all records.
+      // The application blocks dashboard access when deletedAt is set.
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+
+      // Existing active records may be updated by admins. A trashed record can
+      // only be restored within its recorded 30-day recovery window.
+      allow update: if admin() && (
+        resource.data.get('deletedAt', null) == null
+          ? (
+              request.resource.data.get('deletedAt', null) == null
+              || validTrashUpdate()
+            )
+          : validRestore()
+      );
+
+      // Permanent deletion is intentionally disabled; use the 30-day trash.
+      allow delete: if false;
     }
+
+    match /payments/{paymentId} {
+      allow read: if admin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update, delete: if admin();
+    }
+
+    match /duesSettings/{settingId} {
+      allow read, write: if admin();
+    }
+
+    match /memberHistory/{historyId} {
+      allow read, write: if admin();
+    }
+
+    match /notices/{noticeId} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+    }
+
     match /admins/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow write: if false; // Admin records must be provisioned securely by the project owner.
+      // Admin accounts must be provisioned by the project owner.
+      allow write: if false;
     }
   }
 }
