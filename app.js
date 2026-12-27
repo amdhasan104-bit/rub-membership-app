@@ -242,6 +242,14 @@ $('registerForm').addEventListener('submit', async e => {
     await setDoc(doc(db, 'members', uid), {
       uid,
       fullName: $('fullName').value.trim(),
+      englishName: $('englishName').value.trim(),
+      motherName: $('motherName').value.trim(),
+      nidNumber: $('nidNumber').value.trim(),
+      profession: $('profession').value.trim(),
+      experienceYears: Number($('experienceYears').value || 0),
+      applicantSignature: $('applicantSignature').value.trim(),
+      applicantSignName: $('applicantSignName').value.trim(),
+      applicationDate: $('applicationDate').value,
       guardianName: $('guardianName').value.trim(),
       phone: $('phone').value.trim(),
       email,
@@ -260,14 +268,16 @@ $('registerForm').addEventListener('submit', async e => {
       roleName: 'সাধারণ সদস্য',
       monthlyDues: null,
       documents: {
-        submissionMethod: 'in_person',
-        verified: false
+        submissionMethod: 'in_person', verified: false,
+        nidCopy: $('docNid').checked, photo: $('docPhoto').checked,
+        pressProof: $('docPress').checked, recommendingMember: $('docReference').checked
       },
       reference: {
         name: $('refName').value.trim(),
         designation: $('refDesignation').value.trim(),
         address: $('refAddress').value.trim(),
-        phone: $('refPhone').value.trim()
+        phone: $('refPhone').value.trim(),
+        signature: $('refSignature').value.trim()
       },
       status: 'pending',
       memberNo: null,
