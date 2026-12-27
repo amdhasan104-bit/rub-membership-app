@@ -15,10 +15,10 @@ jobs:
         with:
           node-version: 20
       - name: Check JavaScript syntax
-        run: node --check app.js
+        run: node --input-type=module --check < app.js
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
       - name: Validate Firestore rules with emulator
-        run: firebase emulators:exec --only firestore "echo Firestore rules loaded successfully"
+        run: firebase emulators:exec --project demo-rub-membership --only firestore "echo Firestore rules loaded successfully"
         env:
           CI: true
