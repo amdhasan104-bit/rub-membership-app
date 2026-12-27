@@ -6,7 +6,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   onAuthStateChanged,
-  signOut
+  signOut,
+  validatePassword
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 import {
@@ -20,6 +21,7 @@ import {
   where,
   updateDoc,
   addDoc,
+  writeBatch,
   serverTimestamp,
   orderBy
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -45,6 +47,7 @@ const $ = id => document.getElementById(id);
 let currentMember = null;
 let currentIsAdmin = false;
 let allMembers = [];
+let trashedMembers = [];
 let allPayments = [];
 let allPositions = [];
 let selectedMemberId = null;
@@ -80,7 +83,7 @@ function errorText(e) {
   const map = {
     'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে।',
     'auth/invalid-email': 'ইমেইল ঠিকানা সঠিক নয়।',
-    'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+    'auth/weak-password': 'পাসওয়ার্ডের দৈর্ঘ্য বা নিরাপত্তার শর্ত পূরণ হয়নি।',
     'auth/invalid-credential': 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।',
     'permission-denied': 'Firestore Rules অনুমতি দেয়নি। Rules আপডেট করতে হবে।',
     'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।'
@@ -178,8 +181,42 @@ $('registerForm').addEventListener('submit', async e => {
   const pass = $('regPassword').value;
   const motivation = $('motivation').value.trim();
 
-  if (pass.length < 6) {
-    return message('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', true);
+  // Apply the portal's password limits before contacting Firebase.
+  if (pass.length < 12) {
+    return message('পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।', true);
+  }
+
+  if (pass.length > 128) {
+    return message('পাসওয়ার্ড সর্বোচ্চ ১২৮ অক্ষরের হতে পারবে।', true);
+  }
+
+  const hasUppercase = /[A-Z]/.test(pass);
+  const hasLowercase = /[a-z]/.test(pass);
+  const hasNumber = /[0-9]/.test(pass);
+  const hasSpecial = /[\^$*.[\]{}()?"!@#%&/\\,><':;|_~`-]/.test(pass);
+
+  if (!hasUppercase || !hasLowercase || !hasNumber || !hasSpecial) {
+    return message('পাসওয়ার্ডে অন্তত একটি বড় হাতের ইংরেজি অক্ষর, একটি ছোট হাতের ইংরেজি অক্ষর, একটি সংখ্যা এবং একটি বিশেষ চিহ্ন দিন।', true);
+  }
+
+  // Also verify against the password policy currently configured in Firebase.
+  // If policy lookup fails, stop registration rather than bypassing validation.
+  let passwordStatus;
+  try {
+    passwordStatus = await validatePassword(auth, pass);
+  } catch (validationError) {
+    return message('পাসওয়ার্ডের নিরাপত্তা যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।', true);
+  }
+
+  if (!passwordStatus.isValid) {
+    const missing = [];
+    if (passwordStatus.meetsMinPasswordLength === false) missing.push('ন্যূনতম দৈর্ঘ্য');
+    if (passwordStatus.meetsMaxPasswordLength === false) missing.push('সর্বোচ্চ দৈর্ঘ্য');
+    if (passwordStatus.containsUppercaseLetter === false) missing.push('বড় হাতের অক্ষর');
+    if (passwordStatus.containsLowercaseLetter === false) missing.push('ছোট হাতের অক্ষর');
+    if (passwordStatus.containsNumericCharacter === false) missing.push('সংখ্যা');
+    if (passwordStatus.containsNonAlphanumericCharacter === false) missing.push('বিশেষ চিহ্ন');
+    return message('পাসওয়ার্ড Firebase নীতিমালা পূরণ করেনি। প্রয়োজন: ' + (missing.join(', ') || 'নীতিমালা অনুযায়ী পাসওয়ার্ড'), true);
   }
 
   if (countWords(motivation) < 1 || countWords(motivation) > 500) {
@@ -296,6 +333,12 @@ async function renderUser(user) {
   if (!snap.exists()) {
     $('welcome').textContent = 'সদস্য তথ্য পাওয়া যায়নি';
     $('memberState').textContent = 'প্রশাসকের সঙ্গে যোগাযোগ করুন।';
+    return;
+  }
+
+  if (snap.data().deletedAt) {
+    $('welcome').textContent = 'অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয়';
+    $('memberState').textContent = 'আপনার সদস্য তথ্য ট্র্যাশে আছে। পুনরুদ্ধারের জন্য প্রশাসকের সঙ্গে যোগাযোগ করুন।';
     return;
   }
 
@@ -458,6 +501,7 @@ async function renderAdmin() {
   renderAdminSummary();
   renderPending();
   renderMemberList();
+  renderTrash();
   renderPositionSettings();
   renderIndividualFeeSettings();
   renderPaymentManagement();
@@ -475,7 +519,9 @@ async function loadAdminData() {
     getDocs(collection(db, 'duesSettings'))
   ]);
 
-  allMembers = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const memberRecords = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  trashedMembers = memberRecords.filter(m => !!m.deletedAt);
+  allMembers = memberRecords.filter(m => !m.deletedAt);
   allPayments = paymentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   allPositions = positionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
@@ -518,6 +564,7 @@ async function renderPending() {
         <p>রেফারেন্স: ${safe(m.reference?.name)} · ${safe(m.reference?.phone)}</p>
         <button class="primary" data-approve="${safe(m.id)}">অনুমোদন</button>
         <button class="secondary" data-reject="${safe(m.id)}">প্রত্যাখ্যান</button>
+        <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
       </div>
     `).join('')
     : '<p class="empty">নতুন কোনো আবেদন নেই।</p>';
@@ -527,6 +574,9 @@ async function renderPending() {
   });
   list.querySelectorAll('[data-reject]').forEach(b => {
     b.onclick = () => reject(b.dataset.reject);
+  });
+  list.querySelectorAll('[data-trash-member]').forEach(b => {
+    b.onclick = () => moveMemberToTrash(b.dataset.trashMember);
   });
 }
 
@@ -541,7 +591,9 @@ async function approve(uid) {
     const memberNo = 'RUB-' + String(approvedCount + 1).padStart(3, '0');
     const year = currentYear();
 
-    await updateDoc(doc(db, 'members', uid), {
+    // Commit approval and its audit record atomically.
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'members', uid), {
       status: 'approved',
       memberNo,
       category: m.appliedCategory || 'associate',
@@ -553,7 +605,7 @@ async function approve(uid) {
       approvedBy: auth.currentUser.uid
     });
 
-    await setDoc(doc(db, 'memberHistory', uid + '_initial'), {
+    batch.set(doc(db, 'memberHistory', uid + '_initial'), {
       uid,
       type: 'approval',
       newCategory: m.appliedCategory || 'associate',
@@ -562,6 +614,7 @@ async function approve(uid) {
       changedBy: auth.currentUser.uid,
       changedAt: serverTimestamp()
     });
+    await batch.commit();
 
     message('সদস্য আবেদন অনুমোদিত হয়েছে। সদস্য নম্বর: ' + memberNo);
     await renderAdmin();
@@ -610,6 +663,57 @@ async function cancelOldPending() {
   }
 }
 
+
+// Admin soft-delete and 30-day recovery. Payment documents are not modified.
+async function moveMemberToTrash(uid) {
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    const m = allMembers.find(x => x.id === uid);
+    if (!m) throw new Error('রেকর্ডটি পাওয়া যায়নি বা ইতিমধ্যে ট্র্যাশে আছে।');
+    if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” ট্র্যাশে পাঠাবেন? ৩০ দিনের মধ্যে ফিরিয়ে আনা যাবে। পেমেন্টের ইতিহাস মুছবে না।')) return;
+    const now = new Date();
+    await updateDoc(doc(db, 'members', uid), {
+      deletedAt: now,
+      deletedBy: auth.currentUser.uid,
+      restoreUntil: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+      deletedFromStatus: m.status || null
+    });
+    message('রেকর্ড ট্র্যাশে পাঠানো হয়েছে। ৩০ দিনের মধ্যে পুনরুদ্ধার করা যাবে।');
+    await renderAdmin();
+  } catch (e) { message(errorText(e), true); }
+}
+
+function renderTrash() {
+  const root = $('trashManagement');
+  if (!root) return;
+  root.innerHTML = trashedMembers.length ? trashedMembers.map(m => {
+    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    const expired = until && until.getTime() < Date.now();
+    return `<div class="profilebox">
+      <b>${safe(m.fullName || 'নাম নেই')}</b>
+      <p>ইমেইল: ${safe(m.email || '')} · মোবাইল: ${safe(m.phone || '')}</p>
+      <p>আগের অবস্থা: ${safe(statusName(m.deletedFromStatus || m.status))}</p>
+      <p>পুনরুদ্ধারের শেষ সময়: ${safe(until ? until.toLocaleString('bn-BD') : 'সময় পাওয়া যায়নি')}</p>
+      ${expired ? '<p class="hint">৩০ দিনের সময় শেষ; প্রশাসনিক যাচাইয়ের পর নিরাপদ স্থায়ী অপসারণ প্রয়োজন।</p>' : '<button class="secondary" data-restore-member="' + safe(m.id) + '">পুনরুদ্ধার</button>'}
+    </div>`;
+  }).join('') : '<p class="empty">ট্র্যাশে কোনো রেকর্ড নেই।</p>';
+  root.querySelectorAll('[data-restore-member]').forEach(b => b.onclick = () => restoreMember(b.dataset.restoreMember));
+}
+
+async function restoreMember(uid) {
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    const m = trashedMembers.find(x => x.id === uid);
+    if (!m) throw new Error('ট্র্যাশ রেকর্ড পাওয়া যায়নি।');
+    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    if (until && until.getTime() < Date.now()) throw new Error('পুনরুদ্ধারের ৩০ দিনের সময় শেষ হয়েছে।');
+    if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” পুনরুদ্ধার করবেন?')) return;
+    await updateDoc(doc(db, 'members', uid), { deletedAt: null, deletedBy: null, restoreUntil: null, deletedFromStatus: null });
+    message('রেকর্ড পুনরুদ্ধার হয়েছে।');
+    await renderAdmin();
+  } catch (e) { message(errorText(e), true); }
+}
+
 // Member list and search
 function renderMemberList() {
   const search = ($('memberSearch').value || '').toLowerCase();
@@ -636,6 +740,7 @@ function renderMemberList() {
         <p>ক্যাটাগরি: ${safe(categoryName(m.category || m.appliedCategory))}</p>
         <p>অবস্থা: ${safe(statusName(m.status))}</p>
         <button class="secondary" data-select-member="${safe(m.id)}">প্রোফাইল ও ব্যবস্থাপনা</button>
+        <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
       </div>
     `).join('')
     : '<p class="empty">কোনো সদস্য পাওয়া যায়নি।</p>';
@@ -645,6 +750,9 @@ function renderMemberList() {
       selectedMemberId = b.dataset.selectMember;
       renderSelectedMember();
     };
+  });
+  $('memberList').querySelectorAll('[data-trash-member]').forEach(b => {
+    b.onclick = () => moveMemberToTrash(b.dataset.trashMember);
   });
 }
 
@@ -938,7 +1046,9 @@ async function saveMemberChanges() {
   }
 
   try {
-    await updateDoc(doc(db, 'members', m.id), {
+    // Commit the member change and its audit history atomically.
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'members', m.id), {
       roleName: newRole,
       role: 'member',
       category: newCategory,
@@ -946,7 +1056,8 @@ async function saveMemberChanges() {
       lastChangedBy: auth.currentUser.uid
     });
 
-    await addDoc(collection(db, 'memberHistory'), {
+    const historyRef = doc(collection(db, 'memberHistory'));
+    batch.set(historyRef, {
       uid: m.id,
       memberName: m.fullName,
       oldRole: m.roleName || '',
@@ -958,6 +1069,7 @@ async function saveMemberChanges() {
       changedBy: auth.currentUser.uid,
       changedAt: serverTimestamp()
     });
+    await batch.commit();
 
     message('সদস্যের পদ ও ক্যাটাগরি পরিবর্তন সংরক্ষণ হয়েছে।');
     await renderAdmin();

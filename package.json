@@ -1,0 +1,14 @@
+{
+  "name": "rub-membership-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project demo-rub-membership \"node --test tests/firestore.rules.test.mjs\"",
+    "audit:security": "npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1",
+    "firebase-tools": "16.0.1"
+  }
+}

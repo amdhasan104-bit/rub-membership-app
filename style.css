@@ -337,3 +337,14 @@ footer {
     padding: 12px;
   }
 }
+
+
+/* Admin trash controls */
+button.danger {
+  background: #fff0f0;
+  color: #9b2525;
+  border: 1px solid #e6bcbc;
+}
+button.danger:hover {
+  background: #ffe2e2;
+}
