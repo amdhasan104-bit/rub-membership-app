@@ -110,10 +110,12 @@ test('admins cannot create a trash window longer than 30 days or restore an expi
     restoreUntil: Timestamp.fromMillis(now + 31 * 86400000)
   }));
 
-  await updateDoc(doc(adminDb, 'members', 'member-a'), {
-    deletedAt: Timestamp.fromMillis(now - 31 * 86400000),
-    deletedBy: 'active-admin',
-    restoreUntil: Timestamp.fromMillis(now - 86400000)
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'members', 'member-a'), {
+      deletedAt: Timestamp.fromMillis(now - 31 * 86400000),
+      deletedBy: 'active-admin',
+      restoreUntil: Timestamp.fromMillis(now - 86400000)
+    });
   });
 
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), {
