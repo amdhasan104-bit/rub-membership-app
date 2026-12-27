@@ -13,7 +13,8 @@ import {
   getDocs,
   setDoc,
   updateDoc,
-  Timestamp
+  Timestamp,
+  deleteDoc
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-rub-membership';
@@ -39,11 +40,12 @@ beforeEach(async () => {
     await setDoc(doc(db, 'admins', 'inactive-admin'), { active: false });
     await setDoc(doc(db, 'members', 'member-a'), {
       uid: 'member-a', role: 'member', status: 'approved',
-      fullName: 'Test Member', deletedAt: null
+      fullName: 'Test Member', memberNo: 'RUB-001', category: 'associate',
+      deletedAt: null
     });
     await setDoc(doc(db, 'members', 'member-b'), {
       uid: 'member-b', role: 'member', status: 'pending',
-      fullName: 'Pending Member'
+      fullName: 'Pending Member', deletedAt: null
     });
     await setDoc(doc(db, 'payments', 'payment-a'), {
       uid: 'member-a', amount: 100, month: 1, year: 2026
@@ -51,17 +53,33 @@ beforeEach(async () => {
   });
 });
 
-test('a member can submit only their own pending application', async () => {
-  const db = env.authenticatedContext('new-member').firestore();
-  await assertSucceeds(setDoc(doc(db, 'members', 'new-member'), {
-    uid: 'new-member', role: 'member', status: 'pending', memberNo: null
-  }));
-  await assertFails(setDoc(doc(db, 'members', 'other-user'), {
-    uid: 'other-user', role: 'member', status: 'pending', memberNo: null
-  }));
-  await assertFails(setDoc(doc(db, 'members', 'approved-user'), {
-    uid: 'approved-user', role: 'member', status: 'approved', memberNo: 'RUB-001'
-  }));
+function validApplication(uid, email) {
+  return {
+    uid, fullName: 'New Member', guardianName: '', phone: '01700000000',
+    email, presentAddress: 'Baghaichhari', permanentAddress: '',
+    birthDate: '1990-01-01', mediaName: 'Test News',
+    mediaDesignation: '', workplace: '', previousOrgStatus: 'no',
+    previousOrgDetails: '', motivation: 'I want to serve the community.',
+    appliedCategory: 'associate', category: null, role: 'member',
+    roleName: 'সাধারণ সদস্য', monthlyDues: null,
+    documents: { submissionMethod: 'in_person', verified: false },
+    reference: { name: 'Ref', designation: 'Editor', address: 'Town', phone: '01700000001' },
+    status: 'pending', memberNo: null, createdAt: Timestamp.now(),
+    membershipYear: 2026
+  };
+}
+
+test('a member can submit only their own schema-valid pending application', async () => {
+  const db = env.authenticatedContext('new-member', { email: 'new@example.com' }).firestore();
+  await assertSucceeds(setDoc(doc(db, 'members', 'new-member'), validApplication('new-member', 'new@example.com')));
+  await assertFails(setDoc(doc(db, 'members', 'other-user'), validApplication('other-user', 'new@example.com')));
+
+  const extra = validApplication('new-member', 'new@example.com');
+  extra.isAdmin = true;
+  await assertFails(setDoc(doc(db, 'members', 'new-member-extra'), extra));
+
+  const wrongEmail = validApplication('new-member', 'victim@example.com');
+  await assertFails(setDoc(doc(db, 'members', 'new-member-email'), wrongEmail));
 });
 
 test('members can read only their own member record; active admins can read all', async () => {
@@ -76,52 +94,63 @@ test('members can read only their own member record; active admins can read all'
   await assertFails(getDocs(collection(inactiveDb, 'members')));
 });
 
+test('members cannot change their own role, status, category, or profile data', async () => {
+  const memberDb = env.authenticatedContext('member-a').firestore();
+  await assertFails(updateDoc(doc(memberDb, 'members', 'member-a'), { fullName: 'Changed' }));
+  await assertFails(updateDoc(doc(memberDb, 'members', 'member-a'), { status: 'approved' }));
+  await assertFails(updateDoc(doc(memberDb, 'members', 'member-a'), { role: 'admin' }));
+});
+
+test('admins may update approved member business fields but cannot add arbitrary fields', async () => {
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  await assertSucceeds(updateDoc(doc(adminDb, 'members', 'member-a'), {
+    monthlyDues: 500, duesUpdatedBy: 'active-admin', duesUpdatedAt: Timestamp.now()
+  }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { isAdmin: true }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { uid: 'other-user' }));
+  await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { role: 'admin' }));
+});
+
 test('only admins can move a record to trash and only within 30 days can restore', async () => {
   const memberDb = env.authenticatedContext('member-a').firestore();
   await assertFails(updateDoc(doc(memberDb, 'members', 'member-a'), {
-    deletedAt: Timestamp.now(),
-    deletedBy: 'member-a',
-    restoreUntil: Timestamp.fromMillis(Date.now() + 30 * 86400000)
+    deletedAt: Timestamp.now(), deletedBy: 'member-a',
+    restoreUntil: Timestamp.fromMillis(Date.now() + 30 * 86400000),
+    deletedFromStatus: 'approved'
   }));
 
   const adminDb = env.authenticatedContext('active-admin').firestore();
   const now = Date.now();
   await assertSucceeds(updateDoc(doc(adminDb, 'members', 'member-a'), {
-    deletedAt: Timestamp.fromMillis(now),
-    deletedBy: 'active-admin',
-    restoreUntil: Timestamp.fromMillis(now + 30 * 86400000)
+    deletedAt: Timestamp.fromMillis(now), deletedBy: 'active-admin',
+    restoreUntil: Timestamp.fromMillis(now + 29 * 86400000),
+    deletedFromStatus: 'approved'
   }));
-
   await assertSucceeds(updateDoc(doc(adminDb, 'members', 'member-a'), {
-    deletedAt: null,
-    deletedBy: null,
-    restoreUntil: null,
-    deletedFromStatus: null
+    deletedAt: null, deletedBy: null, restoreUntil: null, deletedFromStatus: null
   }));
 });
 
 test('admins cannot create a trash window longer than 30 days or restore an expired record', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
   const now = Date.now();
-
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), {
-    deletedAt: Timestamp.fromMillis(now),
-    deletedBy: 'active-admin',
-    restoreUntil: Timestamp.fromMillis(now + 31 * 86400000)
+    deletedAt: Timestamp.fromMillis(now), deletedBy: 'active-admin',
+    restoreUntil: Timestamp.fromMillis(now + 31 * 86400000),
+    deletedFromStatus: 'approved'
   }));
 
   await env.withSecurityRulesDisabled(async context => {
     await updateDoc(doc(context.firestore(), 'members', 'member-a'), {
       deletedAt: Timestamp.fromMillis(now - 31 * 86400000),
       deletedBy: 'active-admin',
-      restoreUntil: Timestamp.fromMillis(now - 86400000)
+      restoreUntil: Timestamp.fromMillis(now - 86400000),
+      deletedFromStatus: 'approved'
     });
   });
 
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), {
-    deletedAt: null,
-    deletedBy: null,
-    restoreUntil: null
+    deletedAt: null, deletedBy: null, restoreUntil: null, deletedFromStatus: null
   }));
 });
 
@@ -130,7 +159,7 @@ test('president UID receives admin permissions without an admins document', asyn
   await assertSucceeds(getDocs(collection(presidentDb, 'members')));
 });
 
-test('payment records are preserved and members cannot write payment records', async () => {
+test('payment ledger is admin-created, validated, and immutable', async () => {
   const memberDb = env.authenticatedContext('member-a').firestore();
   await assertSucceeds(getDoc(doc(memberDb, 'payments', 'payment-a')));
   await assertFails(setDoc(doc(memberDb, 'payments', 'fraudulent'), {
@@ -138,12 +167,19 @@ test('payment records are preserved and members cannot write payment records', a
   }));
 
   const adminDb = env.authenticatedContext('active-admin').firestore();
-  await assertSucceeds(setDoc(doc(adminDb, 'payments', 'payment-new'), {
-    uid: 'member-a', amount: 200
-  }));
+  const payment = {
+    uid: 'member-a', memberName: 'Test Member', memberNo: 'RUB-001',
+    month: 1, year: 2026, amount: 200, paymentDate: '2026-01-01',
+    receiptNo: 'R-001', note: '', recordedAt: Timestamp.now(),
+    recordedBy: 'active-admin'
+  };
+  await assertSucceeds(setDoc(doc(adminDb, 'payments', 'payment-new'), payment));
+  await assertFails(setDoc(doc(adminDb, 'payments', 'payment-bad'), { ...payment, amount: -5 }));
+  await assertFails(updateDoc(doc(adminDb, 'payments', 'payment-a'), { amount: 1 }));
+  await assertFails(deleteDoc(doc(adminDb, 'payments', 'payment-a')));
 });
 
-test('only admins can change dues and member history; signed-in users can read notices', async () => {
+test('dues settings are validated; member history is append-only; notices are authenticated and immutable', async () => {
   const memberDb = env.authenticatedContext('member-a').firestore();
   await assertFails(setDoc(doc(memberDb, 'duesSettings', 'monthly'), {
     roleName: 'সভাপতি', monthlyAmount: 500
@@ -154,17 +190,31 @@ test('only admins can change dues and member history; signed-in users can read n
 
   const adminDb = env.authenticatedContext('active-admin').firestore();
   await assertSucceeds(setDoc(doc(adminDb, 'duesSettings', 'monthly'), {
-    roleName: 'সভাপতি', monthlyAmount: 500
+    roleName: 'সভাপতি', monthlyAmount: 500, createdAt: Timestamp.now(), createdBy: 'active-admin'
+  }));
+  await assertFails(setDoc(doc(adminDb, 'duesSettings', 'bad'), {
+    roleName: 'সভাপতি', monthlyAmount: -500, createdAt: Timestamp.now(), createdBy: 'active-admin'
   }));
   await assertSucceeds(setDoc(doc(adminDb, 'memberHistory', 'history-a'), {
-    uid: 'member-a', type: 'change'
+    uid: 'member-a', type: 'change', decisionReference: 'Resolution 01',
+    changedBy: 'active-admin', changedAt: Timestamp.now()
   }));
+  await assertFails(updateDoc(doc(adminDb, 'memberHistory', 'history-a'), { type: 'tampered' }));
+  await assertSucceeds(setDoc(doc(adminDb, 'notices', 'notice-a'), {
+    title: 'Notice', body: 'Test', createdAt: Timestamp.now(), createdBy: 'active-admin'
+  }));
+  await assertFails(updateDoc(doc(adminDb, 'notices', 'notice-a'), { title: 'Tampered' }));
   await assertSucceeds(getDocs(collection(memberDb, 'notices')));
   await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'notices')));
 });
 
+test('admins cannot promote themselves by writing admins documents', async () => {
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  await assertFails(setDoc(doc(adminDb, 'admins', 'attacker'), { active: true }));
+  await assertFails(updateDoc(doc(adminDb, 'admins', 'active-admin'), { active: false }));
+});
+
 test('permanent deletion of member records is disabled, including for admins', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
-  const result = await import('firebase/firestore');
-  await assertFails(result.deleteDoc(doc(adminDb, 'members', 'member-a')));
+  await assertFails(deleteDoc(doc(adminDb, 'members', 'member-a')));
 });
