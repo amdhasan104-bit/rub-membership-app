@@ -6,7 +6,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   onAuthStateChanged,
-  signOut
+  signOut,
+  validatePassword
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 import {
@@ -82,7 +83,7 @@ function errorText(e) {
   const map = {
     'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে।',
     'auth/invalid-email': 'ইমেইল ঠিকানা সঠিক নয়।',
-    'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+    'auth/weak-password': 'পাসওয়ার্ডের দৈর্ঘ্য বা নিরাপত্তার শর্ত পূরণ হয়নি।',
     'auth/invalid-credential': 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।',
     'permission-denied': 'Firestore Rules অনুমতি দেয়নি। Rules আপডেট করতে হবে।',
     'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।'
@@ -180,8 +181,36 @@ $('registerForm').addEventListener('submit', async e => {
   const pass = $('regPassword').value;
   const motivation = $('motivation').value.trim();
 
-  if (pass.length < 6) {
-    return message('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', true);
+  // Apply the portal's password limits before contacting Firebase.
+  if (pass.length < 12) {
+    return message('পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।', true);
+  }
+
+  if (pass.length > 128) {
+    return message('পাসওয়ার্ড সর্বোচ্চ ১২৮ অক্ষরের হতে পারবে।', true);
+  }
+
+  const hasUppercase = /[A-Z]/.test(pass);
+  const hasLowercase = /[a-z]/.test(pass);
+  const hasNumber = /[0-9]/.test(pass);
+  const hasSpecial = /[\^$*.[\]{}()?"!@#%&/\\,><':;|_~`-]/.test(pass);
+
+  if (!hasUppercase || !hasLowercase || !hasNumber || !hasSpecial) {
+    return message('পাসওয়ার্ডে অন্তত একটি বড় হাতের ইংরেজি অক্ষর, একটি ছোট হাতের ইংরেজি অক্ষর, একটি সংখ্যা এবং একটি বিশেষ চিহ্ন দিন।', true);
+  }
+
+  // Also verify against the password policy currently configured in Firebase.
+  // If policy lookup fails, stop registration rather than bypassing validation.
+  const passwordStatus = await validatePassword(auth, pass);
+  if (!passwordStatus.isValid) {
+    const missing = [];
+    if (passwordStatus.meetsMinPasswordLength === false) missing.push('ন্যূনতম দৈর্ঘ্য');
+    if (passwordStatus.meetsMaxPasswordLength === false) missing.push('সর্বোচ্চ দৈর্ঘ্য');
+    if (passwordStatus.containsUppercaseLetter === false) missing.push('বড় হাতের অক্ষর');
+    if (passwordStatus.containsLowercaseLetter === false) missing.push('ছোট হাতের অক্ষর');
+    if (passwordStatus.containsNumericCharacter === false) missing.push('সংখ্যা');
+    if (passwordStatus.containsNonAlphanumericCharacter === false) missing.push('বিশেষ চিহ্ন');
+    return message('পাসওয়ার্ড Firebase নীতিমালা পূরণ করেনি। প্রয়োজন: ' + (missing.join(', ') || 'নীতিমালা অনুযায়ী পাসওয়ার্ড'), true);
   }
 
   if (countWords(motivation) < 1 || countWords(motivation) > 500) {
