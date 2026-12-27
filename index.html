@@ -59,8 +59,17 @@
       <label>পূর্ণ নাম *
         <input id="fullName" required maxlength="100">
       </label>
+      <label>পূর্ণ নাম (ইংরেজিতে)
+        <input id="englishName" maxlength="120">
+      </label>
       <label>পিতা/স্বামীর নাম
         <input id="guardianName" maxlength="100">
+      </label>
+      <label>মাতার নাম
+        <input id="motherName" maxlength="120">
+      </label>
+      <label>জাতীয় পরিচয়পত্র নম্বর
+        <input id="nidNumber" maxlength="30">
       </label>
       <label>মোবাইল নম্বর *
         <input id="phone" type="tel" required maxlength="20">
@@ -83,8 +92,14 @@
       <label>গণমাধ্যমে পদবি
         <input id="mediaDesignation" maxlength="100" placeholder="যেমন: উপজেলা প্রতিনিধি">
       </label>
-      <label>পেশা / প্রতিষ্ঠান
+      <label>পেশা
+        <input id="profession" maxlength="120">
+      </label>
+      <label>প্রতিষ্ঠানের নাম
         <input id="workplace" maxlength="120">
+      </label>
+      <label>সাংবাদিকতার অভিজ্ঞতা (বছর)
+        <input id="experienceYears" type="number" min="0" max="80">
       </label>
       <label>আবেদিত সদস্য ক্যাটাগরি *
         <select id="category" required>
@@ -117,10 +132,11 @@
     <section class="formsection">
       <h3>প্রয়োজনীয় কাগজপত্র</h3>
       <p class="hint">প্রয়োজনীয় কাগজপত্র সরাসরি সংগঠনের দায়িত্বপ্রাপ্ত কর্মকর্তার কাছে জমা দিতে হবে।</p>
-      <label>
-        <input id="docsReady" type="checkbox" required style="display:inline;width:auto">
-        প্রয়োজনীয় কাগজপত্র যাচাইয়ের জন্য সরাসরি জমা দেব।
-      </label>
+      <label><input id="docNid" type="checkbox" style="display:inline;width:auto"> জাতীয় পরিচয়পত্রের সত্যায়িত কপি</label>
+      <label><input id="docPhoto" type="checkbox" style="display:inline;width:auto"> সদ্য তোলা পাসপোর্ট সাইজ ছবি (২ কপি)</label>
+      <label><input id="docPress" type="checkbox" style="display:inline;width:auto"> সাংবাদিকতা সংক্রান্ত প্রমাণপত্র</label>
+      <label><input id="docReference" type="checkbox" style="display:inline;width:auto"> সুপারিশকারী সদস্য (কমপক্ষে ১ জন)</label>
+      <label><input id="docsReady" type="checkbox" required style="display:inline;width:auto"> প্রয়োজনীয় কাগজপত্র সরাসরি জমা দেব।</label>
     </section>
 
     <section class="formsection">
@@ -138,6 +154,19 @@
         <label>মোবাইল নম্বর *
           <input id="refPhone" type="tel" required maxlength="20">
         </label>
+        <label>সুপারিশকারীর স্বাক্ষর
+          <input id="refSignature" maxlength="120">
+        </label>
+      </div>
+    </section>
+
+    <section class="formsection">
+      <h3>আবেদনকারীর ঘোষণা ও স্বাক্ষর</h3>
+      <p>আমি স্বেচ্ছায় বাঘাইছড়ি রিপোর্টার্স ইউনিটির সদস্যপদের জন্য আবেদন করছি এবং ঘোষণা করছি যে—উপরোক্ত সকল শর্ত, গঠনতন্ত্র ও বিধি-বিধান আমি সম্পূর্ণরূপে পড়ে বুঝেছি এবং এতে সম্মত আছি। ভবিষ্যতে কোনো বিরোধ দেখা দিলে তা সংগঠনের গঠনতন্ত্র অনুযায়ী নিষ্পত্তি করতে সম্মত থাকব। এই আবেদনপত্র একটি বাধ্যতামূলক নথি হিসেবে গণ্য হবে।</p>
+      <div class="grid">
+        <label>আবেদনকারীর স্বাক্ষর<input id="applicantSignature" maxlength="120"></label>
+        <label>নাম<input id="applicantSignName" maxlength="120"></label>
+        <label>তারিখ<input id="applicationDate" type="date"></label>
       </div>
     </section>
 
