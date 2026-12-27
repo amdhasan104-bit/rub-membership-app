@@ -19,7 +19,8 @@ service cloud.firestore {
 
     function validMemberApplication(uid) {
       return request.resource.data.keys().hasOnly([
-          'uid', 'fullName', 'guardianName', 'phone', 'email',
+          'uid', 'fullName', 'englishName', 'motherName', 'nidNumber', 'profession', 'experienceYears',
+          'applicantSignature', 'applicantSignName', 'applicationDate', 'guardianName', 'phone', 'email',
           'presentAddress', 'permanentAddress', 'birthDate',
           'mediaName', 'mediaDesignation', 'workplace',
           'previousOrgStatus', 'previousOrgDetails', 'motivation',
@@ -57,11 +58,22 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.membershipYear is int
         && request.resource.data.documents is map
-        && request.resource.data.documents.keys().hasOnly(['submissionMethod', 'verified'])
+        && request.resource.data.documents.keys().hasOnly([
+          'submissionMethod', 'verified', 'nidCopy', 'photo', 'pressProof', 'recommendingMember'
+        ])
         && request.resource.data.documents.submissionMethod == 'in_person'
         && request.resource.data.documents.verified == false
         && request.resource.data.reference is map
-        && request.resource.data.reference.keys().hasOnly(['name', 'designation', 'address', 'phone']);
+        && request.resource.data.reference.keys().hasOnly(['name', 'designation', 'address', 'phone', 'signature'])
+        && (!('experienceYears' in request.resource.data) || (request.resource.data.experienceYears is int && request.resource.data.experienceYears >= 0 && request.resource.data.experienceYears <= 80))
+        && (!('nidNumber' in request.resource.data) || (request.resource.data.nidNumber is string && request.resource.data.nidNumber.size() <= 30))
+        && (!('englishName' in request.resource.data) || (request.resource.data.englishName is string && request.resource.data.englishName.size() <= 120))
+        && (!('motherName' in request.resource.data) || (request.resource.data.motherName is string && request.resource.data.motherName.size() <= 120))
+        && (!('profession' in request.resource.data) || (request.resource.data.profession is string && request.resource.data.profession.size() <= 120))
+        && request.resource.data.documents.get('nidCopy', false) is bool
+        && request.resource.data.documents.get('photo', false) is bool
+        && request.resource.data.documents.get('pressProof', false) is bool
+        && request.resource.data.documents.get('recommendingMember', false) is bool;
     }
 
     function validTrashUpdate() {
