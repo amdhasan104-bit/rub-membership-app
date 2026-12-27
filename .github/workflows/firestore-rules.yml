@@ -31,12 +31,14 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install dependencies
         run: npm install
+      - name: Check dependency vulnerabilities
+        run: npm run audit:security
       - name: Run Firestore Emulator security tests
         run: npm run test:rules
