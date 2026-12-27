@@ -51,6 +51,8 @@ let trashedMembers = [];
 let allPayments = [];
 let allPositions = [];
 let selectedMemberId = null;
+let committeeMembers = [];
+let committeeContacts = {};
 
 const categories = {
   lifetime: 'আজীবন সদস্য',
@@ -498,6 +500,9 @@ async function renderMemberNotices() {
 // Admin dashboard
 async function renderAdmin() {
   await loadAdminData();
+  await loadCommitteeData();
+  renderCommitteeManagement();
+  await loadPublicCommittee();
   renderAdminSummary();
   renderPending();
   renderMemberList();
@@ -1159,6 +1164,173 @@ async function loadPublishedNotices() {
   }
 }
 
+
+// Committee management
+async function loadCommitteeData() {
+  const [membersSnap, contactsSnap] = await Promise.all([
+    getDocs(collection(db, 'committeeMembers')),
+    getDocs(collection(db, 'committeeContacts'))
+  ]);
+  committeeMembers = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  committeeContacts = Object.fromEntries(
+    contactsSnap.docs.map(d => [d.id, d.data().phone || ''])
+  );
+}
+
+async function loadPublicCommittee() {
+  try {
+    const snap = await getDocs(collection(db, 'committeeMembers'));
+    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(m => m.active === true)
+      .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+    const groups = [
+      { key: 'executive', title: 'নির্বাহী কমিটি' },
+      { key: 'advisory', title: 'উপদেষ্টা কমিটি' }
+    ];
+    $('publicCommitteeList').innerHTML = groups.map(group => {
+      const rows = items.filter(m => m.committeeType === group.key);
+      return rows.length ? `
+        <div class="formsection">
+          <h3>${group.title}</h3>
+          ${rows.map(m => `
+            <div class="profilebox">
+              <b>${safe(m.name)}</b>
+              <p>${safe(m.position)}</p>
+              ${m.mediaName ? `<p>গণমাধ্যম: ${safe(m.mediaName)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+    }).join('') || '<p class="empty">কমিটির তথ্য এখনো প্রকাশ করা হয়নি।</p>';
+  } catch (e) {
+    $('publicCommitteeList').textContent = 'কমিটির তথ্য লোড করা যায়নি।';
+  }
+}
+
+function renderCommitteeManagement() {
+  const list = $('committeeManagementList');
+  list.innerHTML = committeeMembers.length
+    ? committeeMembers.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
+      .map(m => `
+        <div class="profilebox">
+          <b>${safe(m.name)}</b>
+          <p>${m.committeeType === 'advisory' ? 'উপদেষ্টা কমিটি' : 'নির্বাহী কমিটি'} · ${safe(m.position)}</p>
+          <p>গণমাধ্যম: ${safe(m.mediaName || 'উল্লেখ নেই')} · মোবাইল: ${safe(committeeContacts[m.id] || 'উল্লেখ নেই')}</p>
+          <p>অবস্থা: ${m.active ? 'প্রকাশিত' : 'নিষ্ক্রিয়'} · ক্রম: ${Number(m.sortOrder || 0)}</p>
+          <button class="secondary" type="button" data-committee-edit="${safe(m.id)}">সম্পাদনা</button>
+          <button class="secondary" type="button" data-committee-toggle="${safe(m.id)}">${m.active ? 'নিষ্ক্রিয় করুন' : 'আবার প্রকাশ করুন'}</button>
+        </div>
+      `).join('')
+    : '<p class="empty">এখনো কোনো কমিটির সদস্য যোগ করা হয়নি।</p>';
+
+  $('committeeManagementList').querySelectorAll('[data-committee-edit]').forEach(button => {
+    button.onclick = () => editCommitteeMember(button.dataset.committeeEdit);
+  });
+  $('committeeManagementList').querySelectorAll('[data-committee-toggle]').forEach(button => {
+    button.onclick = () => toggleCommitteeMember(button.dataset.committeeToggle);
+  });
+  $('saveCommittee').onclick = saveCommitteeMember;
+  $('cancelCommitteeEdit').onclick = resetCommitteeForm;
+}
+
+function editCommitteeMember(id) {
+  const member = committeeMembers.find(m => m.id === id);
+  if (!member) return;
+  $('committeeEditId').value = id;
+  $('committeeType').value = member.committeeType;
+  $('committeeName').value = member.name || '';
+  $('committeePosition').value = member.position || '';
+  $('committeeMedia').value = member.mediaName || '';
+  $('committeePhone').value = committeeContacts[id] || '';
+  $('committeeSortOrder').value = Number(member.sortOrder || 0);
+  $('saveCommittee').textContent = 'পরিবর্তন সংরক্ষণ';
+  $('cancelCommitteeEdit').hidden = false;
+  $('committeeName').focus();
+}
+
+function resetCommitteeForm() {
+  $('committeeEditId').value = '';
+  $('committeeType').value = 'executive';
+  $('committeeName').value = '';
+  $('committeePosition').value = '';
+  $('committeeMedia').value = '';
+  $('committeePhone').value = '';
+  $('committeeSortOrder').value = '0';
+  $('saveCommittee').textContent = 'কমিটির তথ্য সংরক্ষণ';
+  $('cancelCommitteeEdit').hidden = true;
+}
+
+async function saveCommitteeMember() {
+  const id = $('committeeEditId').value;
+  const name = $('committeeName').value.trim();
+  const position = $('committeePosition').value.trim();
+  const committeeType = $('committeeType').value;
+  const mediaName = $('committeeMedia').value.trim();
+  const phone = $('committeePhone').value.trim();
+  const sortOrder = Number($('committeeSortOrder').value);
+
+  if (!name || !position || !['executive', 'advisory'].includes(committeeType)) {
+    return message('নাম, পদবি ও কমিটির ধরন সঠিকভাবে দিন।', true);
+  }
+  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10000) {
+    return message('প্রদর্শনের ক্রম ০ থেকে ১০০০০-এর মধ্যে পূর্ণসংখ্যা হতে হবে।', true);
+  }
+
+  try {
+    const batch = writeBatch(db);
+    const now = serverTimestamp();
+    const userId = auth.currentUser.uid;
+    if (id) {
+      batch.update(doc(db, 'committeeMembers', id), {
+        committeeType, name, position, mediaName, sortOrder,
+        updatedAt: now, updatedBy: userId
+      });
+      if (Object.prototype.hasOwnProperty.call(committeeContacts, id)) {
+        batch.update(doc(db, 'committeeContacts', id), {
+          phone, updatedAt: now, updatedBy: userId
+        });
+      } else {
+        batch.set(doc(db, 'committeeContacts', id), {
+          phone, createdAt: now, createdBy: userId
+        });
+      }
+    } else {
+      const memberRef = doc(collection(db, 'committeeMembers'));
+      batch.set(memberRef, {
+        committeeType, name, position, mediaName, sortOrder,
+        active: true, createdAt: now, createdBy: userId
+      });
+      batch.set(doc(db, 'committeeContacts', memberRef.id), {
+        phone, createdAt: now, createdBy: userId
+      });
+    }
+    await batch.commit();
+    message(id ? 'কমিটির তথ্য সংশোধন হয়েছে।' : 'নতুন কমিটির সদস্য যোগ হয়েছে।');
+    resetCommitteeForm();
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
+async function toggleCommitteeMember(id) {
+  const member = committeeMembers.find(m => m.id === id);
+  if (!member) return;
+  const action = member.active ? 'নিষ্ক্রিয়' : 'আবার প্রকাশ';
+  if (!confirm(`এই কমিটির সদস্যকে ${action} করতে চান?`)) return;
+  try {
+    await updateDoc(doc(db, 'committeeMembers', id), {
+      active: !member.active,
+      updatedAt: serverTimestamp(),
+      updatedBy: auth.currentUser.uid
+    });
+    message(member.active ? 'কমিটির সদস্যের প্রকাশনা বন্ধ হয়েছে।' : 'কমিটির সদস্য আবার প্রকাশ হয়েছে।');
+    await renderAdmin();
+  } catch (e) {
+    message(errorText(e), true);
+  }
+}
+
 // ID card admin list
 function renderIdCardManagement() {
   const approved = allMembers.filter(m => m.status === 'approved');
@@ -1191,6 +1363,9 @@ function renderFinancialReports() {
 
   $('printReport').onclick = () => window.print();
 }
+
+// Load the public committee section without requiring a member login.
+loadPublicCommittee();
 
 // Authentication state
 onAuthStateChanged(auth, user => {
