@@ -213,6 +213,44 @@ test('dues settings are validated; member history is append-only; notices are au
   await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'notices')));
 });
 
+test('committee details are public while committee contact numbers remain admin-only', async () => {
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  const memberDb = env.authenticatedContext('member-a').firestore();
+  const publicDb = env.unauthenticatedContext().firestore();
+  const committee = {
+    committeeType: 'executive',
+    name: 'Test President',
+    position: 'সভাপতি',
+    mediaName: 'Test News',
+    sortOrder: 0,
+    active: true,
+    createdAt: Timestamp.now(),
+    createdBy: 'active-admin'
+  };
+
+  await assertSucceeds(setDoc(doc(adminDb, 'committeeMembers', 'committee-a'), committee));
+  const publicRead = await assertSucceeds(getDoc(doc(publicDb, 'committeeMembers', 'committee-a')));
+  assert.equal(publicRead.data().name, 'Test President');
+  assert.equal(Object.hasOwn(publicRead.data(), 'phone'), false);
+  await assertFails(setDoc(doc(memberDb, 'committeeMembers', 'committee-b'), committee));
+  await assertFails(deleteDoc(doc(adminDb, 'committeeMembers', 'committee-a')));
+
+  await assertSucceeds(setDoc(doc(adminDb, 'committeeContacts', 'committee-a'), {
+    phone: '01700000000',
+    createdAt: Timestamp.now(),
+    createdBy: 'active-admin'
+  }));
+  await assertSucceeds(getDoc(doc(adminDb, 'committeeContacts', 'committee-a')));
+  await assertFails(getDoc(doc(memberDb, 'committeeContacts', 'committee-a')));
+  await assertFails(getDoc(doc(publicDb, 'committeeContacts', 'committee-a')));
+  await assertFails(setDoc(doc(memberDb, 'committeeContacts', 'committee-b'), {
+    phone: '01700000001',
+    createdAt: Timestamp.now(),
+    createdBy: 'member-a'
+  }));
+  await assertFails(deleteDoc(doc(adminDb, 'committeeContacts', 'committee-a')));
+});
+
 test('admins cannot promote themselves by writing admins documents', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
   await assertFails(setDoc(doc(adminDb, 'admins', 'attacker'), { active: true }));
