@@ -91,15 +91,51 @@ service cloud.firestore {
     }
 
     function validAdminMemberEdit() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
       return request.resource.data.uid == resource.data.uid
         && request.resource.data.role == 'member'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        && changed.hasOnly([
           'status', 'memberNo', 'category', 'roleName', 'monthlyDues',
           'approvedAt', 'membershipStart', 'approvedBy',
           'rejectedAt', 'rejectedBy', 'cancelledAt', 'cancelledBy',
           'cancellationNote', 'duesUpdatedAt', 'duesUpdatedBy',
           'lastChangeAt', 'lastChangedBy'
-        ]);
+        ])
+        && (!changed.hasAny(['status'])
+          || request.resource.data.status in ['pending', 'approved', 'rejected', 'cancelled'])
+        && (!changed.hasAny(['memberNo'])
+          || request.resource.data.memberNo == null
+          || (request.resource.data.memberNo is string
+            && request.resource.data.memberNo.size() > 0
+            && request.resource.data.memberNo.size() <= 30))
+        && (!changed.hasAny(['category'])
+          || request.resource.data.category == null
+          || request.resource.data.category in ['lifetime', 'permanent', 'associate'])
+        && (!changed.hasAny(['roleName'])
+          || (request.resource.data.roleName is string
+            && request.resource.data.roleName.size() > 0
+            && request.resource.data.roleName.size() <= 100))
+        && (!changed.hasAny(['monthlyDues'])
+          || request.resource.data.monthlyDues == null
+          || (request.resource.data.monthlyDues is number
+            && request.resource.data.monthlyDues >= 0
+            && request.resource.data.monthlyDues <= 1000000))
+        && (!changed.hasAny(['approvedAt']) || request.resource.data.approvedAt is timestamp)
+        && (!changed.hasAny(['membershipStart'])
+          || (request.resource.data.membershipStart is string
+            && request.resource.data.membershipStart.size() <= 20))
+        && (!changed.hasAny(['approvedBy']) || request.resource.data.approvedBy == request.auth.uid)
+        && (!changed.hasAny(['rejectedAt']) || request.resource.data.rejectedAt is timestamp)
+        && (!changed.hasAny(['rejectedBy']) || request.resource.data.rejectedBy == request.auth.uid)
+        && (!changed.hasAny(['cancelledAt']) || request.resource.data.cancelledAt is timestamp)
+        && (!changed.hasAny(['cancelledBy']) || request.resource.data.cancelledBy == request.auth.uid)
+        && (!changed.hasAny(['cancellationNote'])
+          || (request.resource.data.cancellationNote is string
+            && request.resource.data.cancellationNote.size() <= 500))
+        && (!changed.hasAny(['duesUpdatedAt']) || request.resource.data.duesUpdatedAt is timestamp)
+        && (!changed.hasAny(['duesUpdatedBy']) || request.resource.data.duesUpdatedBy == request.auth.uid)
+        && (!changed.hasAny(['lastChangeAt']) || request.resource.data.lastChangeAt is timestamp)
+        && (!changed.hasAny(['lastChangedBy']) || request.resource.data.lastChangedBy == request.auth.uid);
     }
 
     match /members/{uid} {
