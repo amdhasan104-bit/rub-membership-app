@@ -27,6 +27,11 @@
   <p>সদস্য ব্যবস্থাপনা, হিসাব ও প্রশাসনিক সেবা</p>
 </section>
 
+<section id="publicCommitteeSection" class="panel">
+  <h2>কমিটি</h2>
+  <div id="publicCommitteeList"><p class="empty">কমিটির তথ্য লোড হচ্ছে...</p></div>
+</section>
+
 <div id="notice" class="notice" hidden></div>
 
 <!-- LOGIN AND REGISTRATION -->
@@ -177,6 +182,38 @@
   <!-- ADMIN DASHBOARD -->
   <section id="adminArea" hidden>
     <h3>প্রশাসনিক ড্যাশবোর্ড</h3>
+    <div class="formsection">
+      <h3>কমিটি ব্যবস্থাপনা</h3>
+      <p class="hint">নির্বাহী ও উপদেষ্টা কমিটির সদস্য যোগ, সম্পাদনা, ক্রম পরিবর্তন এবং নিষ্ক্রিয় করা যাবে। মোবাইল নম্বর শুধু প্রশাসক দেখতে পারবেন।</p>
+      <input id="committeeEditId" type="hidden">
+      <div class="grid">
+        <label>কমিটির ধরন
+          <select id="committeeType">
+            <option value="executive">নির্বাহী কমিটি</option>
+            <option value="advisory">উপদেষ্টা কমিটি</option>
+          </select>
+        </label>
+        <label>সদস্যের নাম
+          <input id="committeeName" maxlength="100" required>
+        </label>
+        <label>পদবি
+          <input id="committeePosition" maxlength="100" required>
+        </label>
+        <label>গণমাধ্যমের নাম
+          <input id="committeeMedia" maxlength="150">
+        </label>
+        <label>মোবাইল নম্বর (শুধু এডমিনের জন্য)
+          <input id="committeePhone" type="tel" maxlength="20">
+        </label>
+        <label>প্রদর্শনের ক্রম
+          <input id="committeeSortOrder" type="number" min="0" max="10000" value="0">
+        </label>
+      </div>
+      <button class="primary" id="saveCommittee" type="button">কমিটির তথ্য সংরক্ষণ</button>
+      <button class="secondary" id="cancelCommitteeEdit" type="button" hidden>সম্পাদনা বাতিল</button>
+      <div id="committeeManagementList"></div>
+    </div>
+
 
     <div class="formsection">
       <h3>সারসংক্ষেপ</h3>
