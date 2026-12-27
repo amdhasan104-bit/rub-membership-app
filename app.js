@@ -201,7 +201,13 @@ $('registerForm').addEventListener('submit', async e => {
 
   // Also verify against the password policy currently configured in Firebase.
   // If policy lookup fails, stop registration rather than bypassing validation.
-  const passwordStatus = await validatePassword(auth, pass);
+  let passwordStatus;
+  try {
+    passwordStatus = await validatePassword(auth, pass);
+  } catch (validationError) {
+    return message('পাসওয়ার্ডের নিরাপত্তা যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।', true);
+  }
+
   if (!passwordStatus.isValid) {
     const missing = [];
     if (passwordStatus.meetsMinPasswordLength === false) missing.push('ন্যূনতম দৈর্ঘ্য');
