@@ -354,11 +354,38 @@ service cloud.firestore {
       allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'reviewedAt', 'reviewedBy'
+          'status', 'reviewedAt', 'reviewedBy',
+          'officeFeeReceived', 'generalMeetingDate', 'officeDecision',
+          'committeeReview', 'officeRemarks', 'secretarySignature',
+          'presidentSignature', 'officeReviewedAt', 'officeReviewedBy'
         ])
-        && request.resource.data.status in ['reviewed', 'rejected']
-        && request.resource.data.reviewedAt is timestamp
-        && request.resource.data.reviewedBy == request.auth.uid;
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+            && request.resource.data.status in ['reviewed', 'rejected']
+            && request.resource.data.reviewedAt is timestamp
+            && request.resource.data.reviewedBy == request.auth.uid
+          )
+          ||
+          (
+            request.resource.data.officeFeeReceived is number
+            && request.resource.data.officeFeeReceived >= 0
+            && request.resource.data.officeFeeReceived <= 1000000
+            && request.resource.data.generalMeetingDate is string
+            && request.resource.data.generalMeetingDate.size() <= 20
+            && request.resource.data.officeDecision in ['pending', 'renewed', 'not_renewed', 'cancelled']
+            && request.resource.data.committeeReview is string
+            && request.resource.data.committeeReview.size() <= 1000
+            && request.resource.data.officeRemarks is string
+            && request.resource.data.officeRemarks.size() <= 1000
+            && request.resource.data.secretarySignature is string
+            && request.resource.data.secretarySignature.size() <= 120
+            && request.resource.data.presidentSignature is string
+            && request.resource.data.presidentSignature.size() <= 120
+            && request.resource.data.officeReviewedAt is timestamp
+            && request.resource.data.officeReviewedBy == request.auth.uid
+          )
+        );
       allow delete: if false;
     }
 
