@@ -19,7 +19,8 @@ service cloud.firestore {
 
     function validMemberApplication(uid) {
       return request.resource.data.keys().hasOnly([
-          'uid', 'fullName', 'guardianName', 'phone', 'email',
+          'uid', 'fullName', 'englishName', 'motherName', 'nidNumber', 'profession', 'experienceYears',
+          'applicantSignature', 'applicantSignName', 'applicationDate', 'guardianName', 'phone', 'email',
           'presentAddress', 'permanentAddress', 'birthDate',
           'mediaName', 'mediaDesignation', 'workplace',
           'previousOrgStatus', 'previousOrgDetails', 'motivation',
@@ -57,11 +58,22 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.membershipYear is int
         && request.resource.data.documents is map
-        && request.resource.data.documents.keys().hasOnly(['submissionMethod', 'verified'])
+        && request.resource.data.documents.keys().hasOnly([
+          'submissionMethod', 'verified', 'nidCopy', 'photo', 'pressProof', 'recommendingMember'
+        ])
         && request.resource.data.documents.submissionMethod == 'in_person'
         && request.resource.data.documents.verified == false
         && request.resource.data.reference is map
-        && request.resource.data.reference.keys().hasOnly(['name', 'designation', 'address', 'phone']);
+        && request.resource.data.reference.keys().hasOnly(['name', 'designation', 'address', 'phone', 'signature'])
+        && (!('experienceYears' in request.resource.data) || (request.resource.data.experienceYears is int && request.resource.data.experienceYears >= 0 && request.resource.data.experienceYears <= 80))
+        && (!('nidNumber' in request.resource.data) || (request.resource.data.nidNumber is string && request.resource.data.nidNumber.size() <= 30))
+        && (!('englishName' in request.resource.data) || (request.resource.data.englishName is string && request.resource.data.englishName.size() <= 120))
+        && (!('motherName' in request.resource.data) || (request.resource.data.motherName is string && request.resource.data.motherName.size() <= 120))
+        && (!('profession' in request.resource.data) || (request.resource.data.profession is string && request.resource.data.profession.size() <= 120))
+        && request.resource.data.documents.get('nidCopy', false) is bool
+        && request.resource.data.documents.get('photo', false) is bool
+        && request.resource.data.documents.get('pressProof', false) is bool
+        && request.resource.data.documents.get('recommendingMember', false) is bool;
     }
 
     function validTrashUpdate() {
@@ -312,6 +324,41 @@ service cloud.firestore {
         && request.resource.data.phone.size() <= 20
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+
+    match /renewalApplications/{applicationId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'memberNo', 'fullName', 'category', 'presentAddress', 'permanentAddress',
+          'nidNumber', 'profession', 'mediaName', 'mediaDesignation', 'changes', 'phone',
+          'whatsapp', 'email', 'social', 'fee', 'arrears', 'total', 'paymentMethod',
+          'receiptNo', 'absenceReason', 'signature', 'applicationDate', 'status',
+          'renewalYear', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.category in ['lifetime', 'permanent', 'associate']
+        && request.resource.data.fullName is string
+        && request.resource.data.memberNo is string
+        && request.resource.data.phone is string
+        && request.resource.data.fee is number && request.resource.data.fee >= 0 && request.resource.data.fee <= 1000000
+        && request.resource.data.arrears is number && request.resource.data.arrears >= 0 && request.resource.data.arrears <= 1000000
+        && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 1000000
+        && request.resource.data.paymentMethod in ['cash', 'mobile', 'bank']
+        && request.resource.data.renewalYear is int
+        && request.resource.data.createdAt is timestamp;
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedAt', 'reviewedBy'
+        ])
+        && request.resource.data.status in ['reviewed', 'rejected']
+        && request.resource.data.reviewedAt is timestamp
+        && request.resource.data.reviewedBy == request.auth.uid;
       allow delete: if false;
     }
 

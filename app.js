@@ -242,6 +242,14 @@ $('registerForm').addEventListener('submit', async e => {
     await setDoc(doc(db, 'members', uid), {
       uid,
       fullName: $('fullName').value.trim(),
+      englishName: $('englishName').value.trim(),
+      motherName: $('motherName').value.trim(),
+      nidNumber: $('nidNumber').value.trim(),
+      profession: $('profession').value.trim(),
+      experienceYears: Number($('experienceYears').value || 0),
+      applicantSignature: $('applicantSignature').value.trim(),
+      applicantSignName: $('applicantSignName').value.trim(),
+      applicationDate: $('applicationDate').value,
       guardianName: $('guardianName').value.trim(),
       phone: $('phone').value.trim(),
       email,
@@ -260,14 +268,16 @@ $('registerForm').addEventListener('submit', async e => {
       roleName: 'সাধারণ সদস্য',
       monthlyDues: null,
       documents: {
-        submissionMethod: 'in_person',
-        verified: false
+        submissionMethod: 'in_person', verified: false,
+        nidCopy: $('docNid').checked, photo: $('docPhoto').checked,
+        pressProof: $('docPress').checked, recommendingMember: $('docReference').checked
       },
       reference: {
         name: $('refName').value.trim(),
         designation: $('refDesignation').value.trim(),
         address: $('refAddress').value.trim(),
-        phone: $('refPhone').value.trim()
+        phone: $('refPhone').value.trim(),
+        signature: $('refSignature').value.trim()
       },
       status: 'pending',
       memberNo: null,
@@ -283,6 +293,110 @@ $('registerForm').addEventListener('submit', async e => {
     message(errorText(err), true);
   }
 });
+
+
+// Member renewal form based on the supplied two-page paper form.
+function renderRenewalForm(m) {
+  const host = $('renewalFormArea');
+  if (!host) return;
+  host.innerHTML = [
+    '<form id="memberRenewalForm" class="paper-form">',
+    '<div class="paper-heading"><h2>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h2><p>ঠিকানা: বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p><h3><u>সদস্যপদ নবায়ন ফরম</u></h3><p>(গঠনতন্ত্রের ধারা ৪.১৪ অনুযায়ী)</p></div>',
+    '<p>নবায়ন সাল: <b>' + currentYear() + '</b> ইং। ফরম নং: <b>' + safe(m.memberNo || '') + '</b>। আবেদনকারীর তারিখ: <input id="renewDate" type="date" value="' + today() + '" required></p>',
+    '<p class="hint">নবায়ন প্রক্রিয়া চলতি বছরের ডিসেম্বর মাসের প্রথম ৩০ দিনের মধ্যে সম্পন্ন করতে হবে। (ধারা ৪.১৪.১)</p>',
+    '<h4>১. সদস্যের ধরন (যে-কোনো একটিতে টিক দিন)</h4>',
+    '<label><input type="radio" name="renewCategory" value="permanent" ' + (m.category==='permanent'?'checked':'') + '> স্থায়ী সদস্য</label>',
+    '<label><input type="radio" name="renewCategory" value="associate" ' + (m.category==='associate'?'checked':'') + '> সহযোগী সদস্য</label>',
+    '<label><input type="radio" name="renewCategory" value="lifetime" ' + (m.category==='lifetime'?'checked':'') + '> আজীবন সদস্য</label>',
+    '<h4>২. ব্যক্তিগত তথ্য</h4><div class="grid">',
+    '<label>সদস্যের নাম<input value="' + safe(m.fullName) + '" disabled></label>',
+    '<label>পিতার নাম<input value="' + safe(m.guardianName || '') + '" disabled></label>',
+    '<label>মাতার নাম<input value="' + safe(m.motherName || '') + '" disabled></label>',
+    '<label>সদস্য নম্বর<input value="' + safe(m.memberNo || '') + '" disabled></label>',
+    '<label>বর্তমান ঠিকানা<textarea id="renewPresentAddress">' + safe(m.presentAddress || '') + '</textarea></label>',
+    '<label>স্থায়ী ঠিকানা<textarea id="renewPermanentAddress">' + safe(m.permanentAddress || '') + '</textarea></label>',
+    '<label>জাতীয় পরিচয়পত্র (এনআইডি) নম্বর<input id="renewNid" value="' + safe(m.nidNumber || '') + '"></label></div>',
+    '<h4>৩. পেশাগত তথ্য (হালনাগাদ)</h4><div class="grid">',
+    '<label>বর্তমান পেশা<input id="renewProfession" value="' + safe(m.profession || m.workplace || '') + '"></label>',
+    '<label>কর্মরত প্রতিষ্ঠান/পত্রিকা/চ্যানেল<input id="renewMedia" value="' + safe(m.mediaName || '') + '"></label>',
+    '<label>পদবি<input id="renewDesignation" value="' + safe(m.mediaDesignation || '') + '"></label>',
+    '<label>পূর্বের তথ্য থেকে পরিবর্তন থাকলে উল্লেখ করুন<textarea id="renewChanges"></textarea></label></div>',
+    '<h4>৪. যোগাযোগের তথ্য (হালনাগাদ)</h4><div class="grid">',
+    '<label>মোবাইল নম্বর<input id="renewPhone" value="' + safe(m.phone || '') + '" required></label>',
+    '<label>হোয়াটসঅ্যাপ নম্বর (ঐচ্ছিক)<input id="renewWhatsapp"></label>',
+    '<label>ইমেইল (ঐচ্ছিক)<input id="renewEmail" type="email" value="' + safe(m.email || '') + '"></label>',
+    '<label>ফেসবুক/অন্যান্য আইডি (ঐচ্ছিক)<input id="renewSocial"></label></div>',
+    '<h4>৫. ফি সংক্রান্ত তথ্য</h4><div class="grid">',
+    '<label>নবায়ন বাবদ বার্ষিক/মাসিক ফি (সংগঠন নির্ধারিত)<input id="renewFee" type="number" min="0" max="1000000" value="0"></label>',
+    '<label>পূর্বের বকেয়া (যদি থাকে)<input id="renewArrears" type="number" min="0" max="1000000" value="0"></label>',
+    '<label>মোট জমা<input id="renewTotal" type="number" min="0" max="1000000" value="0"></label>',
+    '<label>জমার মাধ্যম<select id="renewMethod"><option value="cash">নগদ</option><option value="mobile">বিকাশ/নগদ</option><option value="bank">ব্যাংক</option></select></label>',
+    '<label>রশিদ/ট্রানজেকশন নম্বর<input id="renewReceipt" maxlength="100"></label></div>',
+    '<h4>৬. অনুপস্থিত সদস্যের জন্য</h4><p>নবায়নের সময় সরাসরি উপস্থিত থাকতে না পারলে ডিজিটাল (মেসেজ/ইমেইল) বা লিখিত আবেদনের মাধ্যমে এই ফরম জমা দেওয়া যাবে। (ধারা ৪.১৪.৩)</p>',
+    '<label>উপস্থিত থাকতে না পারার কারণ<textarea id="renewAbsenceReason"></textarea></label>',
+    '<h4>৭. শপথ ও অঙ্গীকারনামা</h4><p>আমি অঙ্গীকার করছি যে—</p><ol>',
+    '<li>আমি রিপোর্টার্স ইউনিটি, বাঘাইছড়ি-এর নীতি ও গঠনতন্ত্র মেনে চলব।</li>',
+    '<li>এই ফরমে প্রদত্ত সকল তথ্য আমার জানামতে সত্য ও সঠিক। কোনো তথ্য মিথ্যা প্রমাণিত হলে গঠনতন্ত্র অনুযায়ী কার্যনির্বাহী কমিটি ব্যবস্থা নিতে পারবে।</li>',
+    '<li>পূর্ববর্তী বছর/মাসের ফি বা বকেয়া থাকলে তা পরিশোধ করেছি বা করব।</li>',
+    '<li>সংগঠন ও সমাজের প্রতি নৈতিক দায়িত্ববোধ বজায় রাখব।</li>',
+    '<li>আমার প্রদত্ত ব্যক্তিগত তথ্য (এনআইডি নম্বরসহ) শুধুমাত্র সংগঠনের সদস্য তালিকা ও যোগাযোগের কাজে ব্যবহারের জন্য আমি সম্মতি দিচ্ছি।</li>',
+    '<li>আমি অবগত আছি যে, শুধু ফরম জমা বা ফি প্রদান করলেই নবায়ন নিশ্চিত হয় না; কার্যনির্বাহী কমিটির যাচাই-বাছাই ও সাধারণ সভার সুপারিশ/অনুমোদন সাপেক্ষে নবায়ন কার্যকর হবে।</li></ol>',
+    '<div class="grid"><label>আবেদনকারীর স্বাক্ষর<input id="renewSignature" required></label><label>নাম<input value="' + safe(m.fullName) + '" disabled></label></div>',
+    '<p class="hint">শূন্যতা বা নৈতিক স্খলনের অভিযোগ রয়েছে এমন সদস্যের নবায়ন কার্যনির্বাহী কমিটির পর্যালোচনা সাপেক্ষে অনুমোদিত হবে। (ধারা ৪.১৪.৫)</p>',
+    '<button class="primary" type="submit">নবায়ন আবেদন জমা দিন</button></form>'
+  ].join('');
+  $('memberRenewalForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const category = document.querySelector('input[name="renewCategory"]:checked')?.value;
+    if (!category) return message('সদস্যের ধরন নির্বাচন করুন।', true);
+    const amount = id => Number($(id).value || 0);
+    const fee = amount('renewFee'), arrears = amount('renewArrears'), total = amount('renewTotal');
+    if ([fee, arrears, total].some(n => !Number.isFinite(n) || n < 0 || n > 1000000)) return message('ফি ও জমার অঙ্ক সঠিকভাবে লিখুন।', true);
+    try {
+      await addDoc(collection(db, 'renewalApplications'), {
+        uid: auth.currentUser.uid, memberNo: m.memberNo || '', fullName: m.fullName || '',
+        category, presentAddress: $('renewPresentAddress').value.trim(), permanentAddress: $('renewPermanentAddress').value.trim(),
+        nidNumber: $('renewNid').value.trim(), profession: $('renewProfession').value.trim(), mediaName: $('renewMedia').value.trim(),
+        mediaDesignation: $('renewDesignation').value.trim(), changes: $('renewChanges').value.trim(), phone: $('renewPhone').value.trim(),
+        whatsapp: $('renewWhatsapp').value.trim(), email: $('renewEmail').value.trim(), social: $('renewSocial').value.trim(),
+        fee, arrears, total, paymentMethod: $('renewMethod').value, receiptNo: $('renewReceipt').value.trim(),
+        absenceReason: $('renewAbsenceReason').value.trim(), signature: $('renewSignature').value.trim(),
+        applicationDate: $('renewDate').value, status: 'pending', renewalYear: currentYear(), createdAt: serverTimestamp()
+      });
+      message('নবায়ন আবেদন জমা হয়েছে। অনুমোদন না হওয়া পর্যন্ত বর্তমান সদস্যপদের তথ্য অপরিবর্তিত থাকবে।');
+      renderRenewalForm(m);
+    } catch (err) { message(errorText(err), true); }
+  });
+}
+
+async function renderRenewalApplications() {
+  const host = $('renewalApplications');
+  if (!host) return;
+  try {
+    const snap = await getDocs(collection(db, 'renewalApplications'));
+    const rows = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    host.innerHTML = rows.length ? rows.map(r => [
+      '<div class="pending"><b>' + safe(r.fullName) + ' — ' + safe(r.memberNo) + '</b>',
+      '<p>নবায়ন সাল: ' + safe(r.renewalYear) + ' · প্রস্তাবিত ধরন: ' + safe(categoryName(r.category)) + '</p>',
+      '<p>মোবাইল: ' + safe(r.phone) + ' · ইমেইল: ' + safe(r.email) + '</p>',
+      '<p>ফি: ' + money(r.fee) + ' · বকেয়া: ' + money(r.arrears) + ' · ফরমে উল্লিখিত জমা: ' + money(r.total) + '</p>',
+      '<p>রশিদ/লেনদেন: ' + safe(r.receiptNo || 'উল্লেখ নেই') + '</p><p>অবস্থা: ' + safe(r.status) + '</p>',
+      r.status === 'pending' ? '<button class="primary" type="button" data-renew-review="' + safe(r.id) + '">যাচাই সম্পন্ন</button><button class="secondary" type="button" data-renew-reject="' + safe(r.id) + '">প্রত্যাখ্যান</button>' : '',
+      '</div>'
+    ].join('')).join('') : '<p class="empty">কোনো নবায়ন আবেদন নেই।</p>';
+    host.querySelectorAll('[data-renew-review]').forEach(b => b.onclick = () => reviewRenewal(b.dataset.renewReview, 'reviewed'));
+    host.querySelectorAll('[data-renew-reject]').forEach(b => b.onclick = () => reviewRenewal(b.dataset.renewReject, 'rejected'));
+  } catch (e) { host.textContent = 'নবায়ন আবেদন লোড করা যায়নি: ' + errorText(e); }
+}
+
+async function reviewRenewal(id, status) {
+  if (!confirm(status === 'reviewed' ? 'এই আবেদন যাচাই সম্পন্ন হিসেবে চিহ্নিত করবেন?' : 'এই নবায়ন আবেদন প্রত্যাখ্যান করবেন?')) return;
+  try {
+    await updateDoc(doc(db, 'renewalApplications', id), { status, reviewedAt: serverTimestamp(), reviewedBy: auth.currentUser.uid });
+    message('নবায়ন আবেদনের অবস্থা হালনাগাদ হয়েছে।');
+    await renderRenewalApplications();
+  } catch (e) { message(errorText(e), true); }
+}
 
 // Admin verification
 async function isAdmin(uid) {
@@ -382,6 +496,7 @@ async function renderMember(m) {
   `;
 
   renderIdCard(m);
+  renderRenewalForm(m);
   await renderMemberPayments(m);
   await renderMemberNotices();
 }
@@ -511,6 +626,7 @@ async function renderAdmin() {
   await loadPublicCommittee();
   renderAdminSummary();
   renderPending();
+  await renderRenewalApplications();
   renderMemberList();
   renderTrash();
   renderPositionSettings();
