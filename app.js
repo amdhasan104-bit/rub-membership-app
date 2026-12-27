@@ -500,8 +500,14 @@ async function renderMemberNotices() {
 // Admin dashboard
 async function renderAdmin() {
   await loadAdminData();
-  await loadCommitteeData();
-  renderCommitteeManagement();
+  try {
+    await loadCommitteeData();
+    renderCommitteeManagement();
+  } catch (error) {
+    console.error('Committee member list could not be loaded:', error);
+    $('committeeManagementList').textContent =
+      'কমিটির সদস্য তালিকা লোড করা যায়নি। ' + errorText(error);
+  }
   await loadPublicCommittee();
   renderAdminSummary();
   renderPending();
@@ -1167,14 +1173,22 @@ async function loadPublishedNotices() {
 
 // Committee management
 async function loadCommitteeData() {
-  const [membersSnap, contactsSnap] = await Promise.all([
-    getDocs(collection(db, 'committeeMembers')),
-    getDocs(collection(db, 'committeeContacts'))
-  ]);
+  // Load the committee list independently so a private-contact permission
+  // issue cannot prevent the member list from appearing.
+  const membersSnap = await getDocs(collection(db, 'committeeMembers'));
   committeeMembers = membersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-  committeeContacts = Object.fromEntries(
-    contactsSnap.docs.map(d => [d.id, d.data().phone || ''])
-  );
+
+  committeeContacts = {};
+  try {
+    const contactsSnap = await getDocs(collection(db, 'committeeContacts'));
+    committeeContacts = Object.fromEntries(
+      contactsSnap.docs.map(d => [d.id, d.data().phone || ''])
+    );
+  } catch (error) {
+    // Phone numbers are admin-only. Keep the committee list usable even
+    // when this separate private collection is unavailable.
+    console.warn('Committee contact details could not be loaded:', error);
+  }
 }
 
 async function loadPublicCommittee() {
