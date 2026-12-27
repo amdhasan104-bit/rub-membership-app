@@ -381,12 +381,61 @@ async function renderRenewalApplications() {
       '<p>মোবাইল: ' + safe(r.phone) + ' · ইমেইল: ' + safe(r.email) + '</p>',
       '<p>ফি: ' + money(r.fee) + ' · বকেয়া: ' + money(r.arrears) + ' · ফরমে উল্লিখিত জমা: ' + money(r.total) + '</p>',
       '<p>রশিদ/লেনদেন: ' + safe(r.receiptNo || 'উল্লেখ নেই') + '</p><p>অবস্থা: ' + safe(r.status) + '</p>',
+      '<h4>অফিস ব্যবহারের জন্য</h4>',
+      '<div class="grid">',
+      '<label>অফিসে প্রাপ্ত ফি (টাকা)<input type="number" min="0" max="1000000" data-office-field="feeReceived" data-office-id="' + safe(r.id) + '" value="' + safe(r.officeFeeReceived ?? '') + '"></label>',
+      '<label>সাধারণ সভার তারিখ<input type="date" data-office-field="meetingDate" data-office-id="' + safe(r.id) + '" value="' + safe(r.generalMeetingDate || '') + '"></label>',
+      '<label>নবায়নের সিদ্ধান্ত<select data-office-field="decision" data-office-id="' + safe(r.id) + '"><option value="pending" ' + ((r.officeDecision || 'pending') === 'pending' ? 'selected' : '') + '>সিদ্ধান্ত অপেক্ষমাণ</option><option value="renewed" ' + (r.officeDecision === 'renewed' ? 'selected' : '') + '>নবায়ন অনুমোদিত</option><option value="not_renewed" ' + (r.officeDecision === 'not_renewed' ? 'selected' : '') + '>নবায়ন হয়নি</option><option value="cancelled" ' + (r.officeDecision === 'cancelled' ? 'selected' : '') + '>বাতিল</option></select></label>',
+      '<label>কার্যনির্বাহী কমিটির পর্যালোচনা<textarea data-office-field="committeeReview" data-office-id="' + safe(r.id) + '" rows="2">' + safe(r.committeeReview || '') + '</textarea></label>',
+      '<label>মন্তব্য<textarea data-office-field="remarks" data-office-id="' + safe(r.id) + '" rows="2">' + safe(r.officeRemarks || '') + '</textarea></label>',
+      '<label>সাধারণ সম্পাদকের স্বাক্ষর<input data-office-field="secretarySignature" data-office-id="' + safe(r.id) + '" value="' + safe(r.secretarySignature || '') + '"></label>',
+      '<label>সভাপতির স্বাক্ষর<input data-office-field="presidentSignature" data-office-id="' + safe(r.id) + '" value="' + safe(r.presidentSignature || '') + '"></label>',
+      '</div><button class="secondary" type="button" data-renew-office-save="' + safe(r.id) + '">অফিসের সিদ্ধান্ত সংরক্ষণ</button>',
       r.status === 'pending' ? '<button class="primary" type="button" data-renew-review="' + safe(r.id) + '">যাচাই সম্পন্ন</button><button class="secondary" type="button" data-renew-reject="' + safe(r.id) + '">প্রত্যাখ্যান</button>' : '',
       '</div>'
     ].join('')).join('') : '<p class="empty">কোনো নবায়ন আবেদন নেই।</p>';
     host.querySelectorAll('[data-renew-review]').forEach(b => b.onclick = () => reviewRenewal(b.dataset.renewReview, 'reviewed'));
     host.querySelectorAll('[data-renew-reject]').forEach(b => b.onclick = () => reviewRenewal(b.dataset.renewReject, 'rejected'));
+    host.querySelectorAll('[data-renew-office-save]').forEach(b => b.onclick = () => saveRenewalOfficeReview(b.dataset.renewOfficeSave));
   } catch (e) { host.textContent = 'নবায়ন আবেদন লোড করা যায়নি: ' + errorText(e); }
+}
+
+async function saveRenewalOfficeReview(id) {
+  const field = name => document.querySelector('[data-office-id="' + id + '"][data-office-field="' + name + '"]');
+  const feeReceived = Number(field('feeReceived')?.value || 0);
+  const meetingDate = field('meetingDate')?.value || '';
+  const decision = field('decision')?.value || 'pending';
+  const committeeReview = field('committeeReview')?.value.trim() || '';
+  const remarks = field('remarks')?.value.trim() || '';
+  const secretarySignature = field('secretarySignature')?.value.trim() || '';
+  const presidentSignature = field('presidentSignature')?.value.trim() || '';
+  if (!Number.isFinite(feeReceived) || feeReceived < 0 || feeReceived > 1000000) {
+    return message('অফিসে প্রাপ্ত ফি ০ থেকে ১০,০০,০০০ টাকার মধ্যে লিখুন।', true);
+  }
+  if (!['pending', 'renewed', 'not_renewed', 'cancelled'].includes(decision)) {
+    return message('সঠিক নবায়ন সিদ্ধান্ত নির্বাচন করুন।', true);
+  }
+  if ([committeeReview, remarks].some(v => v.length > 1000) ||
+      [secretarySignature, presidentSignature].some(v => v.length > 120)) {
+    return message('মন্তব্য সর্বোচ্চ ১০০০ এবং স্বাক্ষরের নাম সর্বোচ্চ ১২০ অক্ষর হতে পারবে।', true);
+  }
+  try {
+    await updateDoc(doc(db, 'renewalApplications', id), {
+      officeFeeReceived: feeReceived,
+      generalMeetingDate: meetingDate,
+      officeDecision: decision,
+      committeeReview,
+      officeRemarks: remarks,
+      secretarySignature,
+      presidentSignature,
+      officeReviewedAt: serverTimestamp(),
+      officeReviewedBy: auth.currentUser.uid
+    });
+    message('নবায়ন ফরমের অফিস-ব্যবহারের তথ্য সংরক্ষণ হয়েছে।');
+    await renderRenewalApplications();
+  } catch (e) {
+    message(errorText(e), true);
+  }
 }
 
 async function reviewRenewal(id, status) {
