@@ -41,6 +41,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'members', 'member-a'), {
       uid: 'member-a', role: 'member', status: 'approved',
       fullName: 'Test Member', memberNo: 'RUB-001', category: 'associate',
+      phone: '01700000000', mediaName: 'Test News', nidNumber: '1234567890',
       deletedAt: null
     });
     await setDoc(doc(db, 'members', 'member-b'), {
@@ -260,4 +261,41 @@ test('admins cannot promote themselves by writing admins documents', async () =>
 test('permanent deletion of member records is disabled, including for admins', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
   await assertFails(deleteDoc(doc(adminDb, 'members', 'member-a')));
+});
+
+test('ID card requests are member-owned, validated, admin-reviewed, and immutable after review', async () => {
+  const memberDb = env.authenticatedContext('member-a').firestore();
+  const request = {
+    uid: 'member-a', memberName: 'Test Member', memberNo: 'RUB-001',
+    phone: '01700000000', nidNumber: '1234567890', mediaName: 'Test News',
+    requestType: 'new', correctionReason: '', status: 'pending',
+    createdAt: Timestamp.now()
+  };
+  await assertSucceeds(setDoc(doc(memberDb, 'idCardRequests', 'request-a'), request));
+  await assertFails(getDoc(doc(memberDb, 'idCardRequests', 'request-b')));
+  await assertFails(setDoc(doc(memberDb, 'idCardRequests', 'request-other'), {
+    ...request, uid: 'member-b'
+  }));
+  await assertFails(setDoc(doc(memberDb, 'idCardRequests', 'request-fake'), {
+    ...request, memberNo: 'RUB-999'
+  }));
+
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  await assertSucceeds(updateDoc(doc(adminDb, 'idCardRequests', 'request-a'), {
+    status: 'approved', issueDate: '2026-12-28', expiryDate: '2026-12-31',
+    reviewedAt: Timestamp.now(), reviewedBy: 'active-admin', adminNote: ''
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'idCardRequests', 'request-a')));
+  await assertFails(updateDoc(doc(memberDb, 'idCardRequests', 'request-a'), { status: 'approved' }));
+  await assertFails(updateDoc(doc(adminDb, 'idCardRequests', 'request-a'), { status: 'rejected' }));
+  await assertFails(deleteDoc(doc(adminDb, 'idCardRequests', 'request-a')));
+});
+
+test('pending ID card requests cannot be submitted by unapproved members', async () => {
+  const pendingDb = env.authenticatedContext('member-b').firestore();
+  await assertFails(setDoc(doc(pendingDb, 'idCardRequests', 'pending-member'), {
+    uid: 'member-b', memberName: 'Pending Member', memberNo: 'RUB-002',
+    phone: '01700000002', mediaName: 'Test News', requestType: 'new',
+    correctionReason: '', status: 'pending', createdAt: Timestamp.now()
+  }));
 });
