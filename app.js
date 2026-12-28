@@ -571,6 +571,7 @@ async function renderUser(user) {
   $('memberArea').hidden = true;
 
   currentIsAdmin = await isAdmin(user.uid);
+  $('adminPortalNav').hidden = !currentIsAdmin;
 
   if (currentIsAdmin) {
     $('welcome').textContent = 'স্বাগতম, অ্যাডমিন';
@@ -2186,6 +2187,7 @@ onAuthStateChanged(auth, user => {
     $('dashboard').hidden = true;
     $('memberArea').hidden = true;
     $('adminArea').hidden = true;
+    $('adminPortalNav').hidden = true;
   }
 });
 
