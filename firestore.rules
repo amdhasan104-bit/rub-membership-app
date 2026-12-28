@@ -278,11 +278,11 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
           'uid', 'memberName', 'memberNo', 'phone', 'nidNumber',
-          'mediaName', 'requestType', 'correctionReason', 'status', 'createdAt'
+          'mediaName', 'photoPath', 'requestType', 'correctionReason', 'status', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
           'uid', 'memberName', 'memberNo', 'phone', 'mediaName',
-          'requestType', 'status', 'createdAt'
+          'photoPath', 'requestType', 'status', 'createdAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && exists(/databases/$(database)/documents/members/$(request.auth.uid))
@@ -293,6 +293,7 @@ service cloud.firestore {
         && request.resource.data.phone == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.phone
         && request.resource.data.mediaName == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('mediaName', '')
         && request.resource.data.get('nidNumber', '') == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('nidNumber', '')
+        && request.resource.data.photoPath == 'id-card-photos/' + request.auth.uid + '/' + request.resource.id
         && request.resource.data.requestType in ['new', 'correction']
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt is timestamp
