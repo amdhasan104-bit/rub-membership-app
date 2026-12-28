@@ -26,6 +26,8 @@ import {
   orderBy
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+
 // Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBIuvS3nvNcjdeh2dTMOTsSJbH6KZ5qOmE",
@@ -42,6 +44,7 @@ const PRESIDENT_UID = 'x9FUnF9an0PxXM6TjSbJrWnad8w2';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const $ = id => document.getElementById(id);
 
 let currentMember = null;
@@ -647,12 +650,19 @@ async function renderIdCard(m) {
     const approved = requests.find(r => r.status === 'approved');
     const pending = requests.find(r => r.status === 'pending');
     const statusText = r => r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'পর্যালোচনাধীন';
+    let approvedPhotoUrl = '';
+    if (approved?.photoPath) {
+      try { approvedPhotoUrl = await getDownloadURL(storageRef(storage, approved.photoPath)); }
+      catch (photoError) { console.warn('Approved ID photo unavailable:', photoError); }
+    }
     host.innerHTML = `
       ${approved ? `
         <div id="printCard" class="id-card">
           <div class="id-card-brand">RUB</div>
           <h3>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h3>
-          <p class="id-card-label">সদস্য পরিচয়পত্র</p><hr>
+          <p class="id-card-label">সদস্য পরিচয়পত্র</p>
+          ${approvedPhotoUrl ? '<img class="id-card-photo" src="' + safe(approvedPhotoUrl) + '" alt="সদস্যের ছবি">' : '<div class="id-card-photo-placeholder">সদস্যের ছবি</div>'}
+          <hr>
           <p><b>নাম:</b> ${safe(approved.memberName)}</p>
           <p><b>সদস্য নম্বর:</b> ${safe(approved.memberNo)}</p>
           <p><b>মোবাইল:</b> ${safe(approved.phone)}</p>
@@ -673,26 +683,57 @@ async function renderIdCard(m) {
           <label>মোবাইল <input value="${safe(m.phone)}" disabled></label>
           <label>জাতীয় পরিচয়পত্র নম্বর <input value="${safe(m.nidNumber || '')}" disabled></label>
           <label>গণমাধ্যম <input value="${safe(m.mediaName || '')}" disabled></label>
+          <label>নিজের পাসপোর্ট সাইজ ছবি *
+            <input id="idCardPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" required>
+          </label>
+          <small class="hint">JPG, PNG বা WEBP ছবি দিন। সর্বোচ্চ ২ MB।</small>
+          <div id="idCardPhotoPreview" class="id-card-photo-preview" hidden></div>
           ${approved ? '<label>কী সংশোধন প্রয়োজন? <textarea id="idCardCorrectionReason" rows="3" maxlength="500" required></textarea></label>' : ''}
-          <button class="primary" type="submit">আবেদন জমা দিন</button>
+          <button class="primary" type="submit">ছবিসহ আবেদন জমা দিন</button>
         </form>
       `}
     `;
     const printButton = $('printMemberCard');
     if (printButton) printButton.onclick = () => window.print();
+    const photoInput = $('idCardPhotoFile');
+    if (photoInput) photoInput.onchange = () => {
+      const file = photoInput.files?.[0];
+      const preview = $('idCardPhotoPreview');
+      if (!file || !preview) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        photoInput.value = '';
+        preview.hidden = true;
+        return message('JPG, PNG বা WEBP ছবি দিন; ফাইল ২ MB-এর বেশি হতে পারবে না।', true);
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        preview.innerHTML = '<img class="id-card-photo" src="' + safe(reader.result) + '" alt="আপলোডের আগে ছবির প্রিভিউ">';
+        preview.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    };
     const form = $('idCardRequestForm');
     if (form) form.onsubmit = async event => {
       event.preventDefault();
+      const file = $('idCardPhotoFile')?.files?.[0];
+      if (!file) return message('আইডি কার্ডের জন্য নিজের ছবি নির্বাচন করুন।', true);
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        return message('JPG, PNG বা WEBP ছবি দিন; ফাইল ২ MB-এর বেশি হতে পারবে না।', true);
+      }
       try {
-        await addDoc(collection(db, 'idCardRequests'), {
+        const requestRef = doc(collection(db, 'idCardRequests'));
+        const photoPath = 'id-card-photos/' + m.uid + '/' + requestRef.id;
+        message('ছবি আপলোড হচ্ছে, অপেক্ষা করুন।');
+        await uploadBytes(storageRef(storage, photoPath), file, { contentType: file.type });
+        await setDoc(requestRef, {
           uid: m.uid, memberName: m.fullName, memberNo: m.memberNo,
           phone: m.phone, nidNumber: m.nidNumber || '',
-          mediaName: m.mediaName || '',
+          mediaName: m.mediaName || '', photoPath,
           requestType: approved ? 'correction' : 'new',
           correctionReason: approved ? $('idCardCorrectionReason').value.trim() : '',
           status: 'pending', createdAt: serverTimestamp()
         });
-        message('আইডি কার্ডের আবেদন জমা হয়েছে। প্রশাসকের অনুমোদনের অপেক্ষা করুন।');
+        message('ছবিসহ আইডি কার্ডের আবেদন জমা হয়েছে। প্রশাসকের অনুমোদনের অপেক্ষা করুন।');
         await renderIdCard(m);
       } catch (error) { message(errorText(error), true); }
     };
@@ -1704,18 +1745,27 @@ async function renderIdCardManagement() {
     const snapshot = await getDocs(collection(db, 'idCardRequests'));
     const requests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0));
-    host.innerHTML = requests.length ? requests.map(r => `
-      <div class="profilebox">
-        <b>${safe(r.memberName)} — ${safe(r.memberNo)}</b>
-        <p>ধরন: ${r.requestType === 'correction' ? 'সংশোধন' : 'নতুন কার্ড'}</p>
-        <p>মোবাইল: ${safe(r.phone)} | NID: ${safe(r.nidNumber || 'উল্লেখ নেই')}</p>
-        <p>গণমাধ্যম: ${safe(r.mediaName || '')}</p>
-        ${r.correctionReason ? '<p>সংশোধনের কারণ: ' + safe(r.correctionReason) + '</p>' : ''}
-        <p>অবস্থা: ${r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'অপেক্ষমাণ'}</p>
-        ${r.status === 'pending' ? '<button type="button" class="primary" data-card-review="approved" data-request-id="' + safe(r.id) + '">অনুমোদন ও কার্ড ইস্যু</button> <button type="button" class="secondary" data-card-review="rejected" data-request-id="' + safe(r.id) + '">প্রত্যাখ্যান</button>' : ''}
-        ${r.status === 'approved' ? '<p>ইস্যু: ' + safe(r.issueDate) + ' | মেয়াদ: ' + safe(r.expiryDate) + '</p>' : ''}
-      </div>
-    `).join('') : '<p class="empty">কোনো আইডি কার্ডের আবেদন নেই।</p>';
+    const rows = await Promise.all(requests.map(async r => {
+      let photoUrl = '';
+      if (r.photoPath) {
+        try { photoUrl = await getDownloadURL(storageRef(storage, r.photoPath)); }
+        catch (photoError) { console.warn('ID photo preview unavailable:', photoError); }
+      }
+      return `
+        <div class="profilebox">
+          ${photoUrl ? '<img class="id-card-photo" src="' + safe(photoUrl) + '" alt="সদস্যের আপলোড করা ছবি">' : ''}
+          <b>${safe(r.memberName)} — ${safe(r.memberNo)}</b>
+          <p>ধরন: ${r.requestType === 'correction' ? 'সংশোধন' : 'নতুন কার্ড'}</p>
+          <p>মোবাইল: ${safe(r.phone)} | NID: ${safe(r.nidNumber || 'উল্লেখ নেই')}</p>
+          <p>গণমাধ্যম: ${safe(r.mediaName || '')}</p>
+          ${r.correctionReason ? '<p>সংশোধনের কারণ: ' + safe(r.correctionReason) + '</p>' : ''}
+          <p>অবস্থা: ${r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'অপেক্ষমাণ'}</p>
+          ${r.status === 'pending' ? '<button type="button" class="primary" data-card-review="approved" data-request-id="' + safe(r.id) + '">অনুমোদন ও কার্ড ইস্যু</button> <button type="button" class="secondary" data-card-review="rejected" data-request-id="' + safe(r.id) + '">প্রত্যাখ্যান</button>' : ''}
+          ${r.status === 'approved' ? '<p>ইস্যু: ' + safe(r.issueDate) + ' | মেয়াদ: ' + safe(r.expiryDate) + '</p>' : ''}
+        </div>
+      `;
+    }));
+    host.innerHTML = rows.length ? rows.join('') : '<p class="empty">কোনো আইডি কার্ডের আবেদন নেই।</p>';
     host.querySelectorAll('[data-card-review]').forEach(button => {
       button.onclick = () => reviewIdCardRequest(button.dataset.requestId, button.dataset.cardReview);
     });
