@@ -171,7 +171,7 @@ function prepareTwoPagePrint(sourceForm, kind) {
       else copy.removeAttribute('checked');
     }
   });
-  clone.querySelectorAll('button,.registration-form-actions,.renewal-form-actions').forEach(node => node.remove());
+  clone.querySelectorAll('button,.registration-form-actions,.renewal-form-actions,.paper-heading').forEach(node => node.remove());
   clone.querySelectorAll('input[type="password"]').forEach(node => node.closest('label')?.remove());
   const children = Array.from(clone.children);
   const pageOne = document.createElement('section');
@@ -209,7 +209,7 @@ function prepareTwoPagePrint(sourceForm, kind) {
       children.slice(termsIndex + 1).forEach(node => pageTwo.appendChild(node));
     }
   } else {
-    const feeIndex = children.findIndex(node => node.tagName === 'H4' && node.textContent.trim().startsWith('৫.'));
+    const feeIndex = children.findIndex(node => node.tagName === 'H4' && node.textContent.trim().startsWith('৬.'));
     const splitIndex = feeIndex >= 0 ? feeIndex : Math.ceil(children.length / 2);
     children.slice(0, splitIndex).forEach(node => pageOne.appendChild(node));
     children.slice(splitIndex).forEach(node => pageTwo.appendChild(node));
