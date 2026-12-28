@@ -613,7 +613,38 @@ async function renderUser(user) {
 }
 
 // Member dashboard
-async function renderMember(m) {
+async async function renderMemberDirectory() {
+  const host = $('memberDirectory');
+  try {
+    const snap = await getDocs(query(collection(db, 'memberDirectory'), where('active', '==', true)));
+    const rows = snap.docs.map(d => d.data()).sort((x,y) => String(x.fullName || '').localeCompare(String(y.fullName || ''), 'bn'));
+    const groups = ['lifetime','permanent','associate'];
+    host.innerHTML = rows.length ? groups.map(category => {
+      const members = rows.filter(m => m.category === category);
+      return members.length ? '<div class="formsection"><h4>' + categoryName(category) + ' (' + members.length.toLocaleString('bn-BD') + ')</h4>' +
+        members.map(m => '<div class="profilebox"><b>' + safe(m.fullName) + '</b><p>সদস্য নম্বর: ' + safe(m.memberNo) + '</p>' +
+          '<p>সাংগঠনিক পদ: ' + safe(m.roleName || 'সাধারণ সদস্য') + '</p>' +
+          (m.mediaName ? '<p>গণমাধ্যম: ' + safe(m.mediaName) + '</p>' : '') + '</div>').join('') + '</div>' : '';
+    }).join('') : '<p class="empty">এখনো কোনো অনুমোদিত সদস্য প্রকাশ করা হয়নি।</p>';
+  } catch (error) { host.textContent = 'সদস্য তালিকা লোড করা যায়নি। ' + errorText(error); }
+}
+
+async function syncMemberDirectory() {
+  const records = [...allMembers, ...trashedMembers];
+  for (let offset = 0; offset < records.length; offset += 400) {
+    const batch = writeBatch(db);
+    records.slice(offset, offset + 400).forEach(m => {
+      batch.set(doc(db, 'memberDirectory', m.id), {
+        uid: m.id, fullName: m.fullName || '', memberNo: m.memberNo || '',
+        category: m.category || '', roleName: m.roleName || 'সাধারণ সদস্য',
+        mediaName: m.mediaName || '', active: m.status === 'approved' && !m.deletedAt,
+        updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid
+      });
+    });
+    await batch.commit();
+  }
+}
+function renderMember(m) {
   $('profile').innerHTML = `
     <div class="profilebox">
       <b>ব্যক্তিগত তথ্য</b>
@@ -631,6 +662,7 @@ async function renderMember(m) {
     </div>
   `;
 
+  await renderMemberDirectory();
   await renderIdCard(m);
   renderRenewalForm(m);
   await renderMemberPayments(m);
@@ -943,6 +975,7 @@ document.addEventListener('click', event => {
 });
 async function renderAdmin() {
   await loadAdminData();
+  try { await syncMemberDirectory(); } catch (error) { console.error('Member directory sync failed:', error); }
   try {
     await loadCommitteeData();
     renderCommitteeManagement();
