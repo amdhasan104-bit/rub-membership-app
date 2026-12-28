@@ -368,9 +368,45 @@ button.danger:hover {
 .paper-form input[type="radio"] { display: inline-block; width: auto; margin-right: 5px; }
 .paper-form label { font-weight: 500; }
 .paper-form .grid { gap: 8px 12px; }
+.renewal-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.renewal-form-actions .primary,
+.renewal-form-actions .secondary {
+  width: 100%;
+  margin-top: 0;
+}
 @media print {
-  body * { visibility: hidden; }
-  #memberRenewalForm, #memberRenewalForm * { visibility: visible; }
-  #memberRenewalForm { position: absolute; inset: 0; width: 100%; border: 0; }
-  #memberRenewalForm button { display: none; }
+  @page { size: A4; margin: 12mm; }
+  body * { visibility: hidden !important; }
+  #memberRenewalForm, #memberRenewalForm * { visibility: visible !important; }
+  #memberRenewalForm {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+  }
+  #memberRenewalForm .renewal-form-actions,
+  #memberRenewalForm button { display: none !important; }
+  #memberRenewalForm input,
+  #memberRenewalForm textarea,
+  #memberRenewalForm select {
+    color: #000;
+    border: 1px solid #777;
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #memberRenewalForm h4 { break-after: avoid; }
+  #memberRenewalForm label,
+  #memberRenewalForm li { break-inside: avoid; }
 }
