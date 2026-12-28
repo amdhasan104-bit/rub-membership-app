@@ -629,8 +629,8 @@ button.danger:hover {
 @media (max-width: 520px) { .leader-grid { grid-template-columns: 1fr; } }
 @media print {
   body * { visibility: hidden !important; }
-  #printReceipt, #printReceipt *, #printNotice, #printNotice * { visibility: visible !important; }
-  #printReceipt, #printNotice {
+  #printReceipt, #printReceipt *, #printNotice, #printNotice *, #printCard, #printCard *, #printDocument, #printDocument * { visibility: visible !important; }
+   #printReceipt, #printNotice {
     display: block !important; position: absolute !important; left: 12mm !important; top: 12mm !important;
     width: 185mm !important; max-width: 185mm !important; padding: 12mm !important;
     background: #fff !important; color: #000 !important; font-size: 12pt !important;
