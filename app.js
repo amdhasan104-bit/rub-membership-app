@@ -863,7 +863,7 @@ async function renderMemberNotices() {
 }
 
 // Admin dashboard
-async async function loadHomepageSettings() {
+async function loadHomepageSettings() {
   try {
     const snap = await getDoc(doc(db, 'siteSettings', 'homepage'));
     const data = snap.exists() ? snap.data() : {};
@@ -941,7 +941,7 @@ document.addEventListener('click', event => {
   const button = event.target.closest('[data-scroll-target]'); if (!button) return;
   $(button.dataset.scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-function renderAdmin() {
+async function renderAdmin() {
   await loadAdminData();
   try {
     await loadCommitteeData();
