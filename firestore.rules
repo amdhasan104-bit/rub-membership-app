@@ -193,7 +193,7 @@ service cloud.firestore {
           : validRestore()
       );
 
-      // A trashed member can be permanently removed only after the 30-day restore window.
+      // A trashed member can be permanently removed only after the 24-hour restore window.
       allow delete: if admin()
         && resource.data.get('deletedAt', null) is timestamp
         && resource.data.get('restoreUntil', null) is timestamp
