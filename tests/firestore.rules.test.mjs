@@ -117,7 +117,7 @@ test('admins may update approved member business fields but cannot add arbitrary
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), { roleName: 'x'.repeat(101) }));
 });
 
-test('only admins can move a record to trash and only within 30 days can restore', async () => {
+test('only admins can move a record to trash and only within 24 hours can restore', async () => {
   const memberDb = env.authenticatedContext('member-a').firestore();
   await assertFails(updateDoc(doc(memberDb, 'members', 'member-a'), {
     deletedAt: Timestamp.now(), deletedBy: 'member-a',
@@ -129,7 +129,7 @@ test('only admins can move a record to trash and only within 30 days can restore
   const now = Date.now();
   await assertSucceeds(updateDoc(doc(adminDb, 'members', 'member-a'), {
     deletedAt: Timestamp.fromMillis(now), deletedBy: 'active-admin',
-    restoreUntil: Timestamp.fromMillis(now + 29 * 86400000),
+    restoreUntil: Timestamp.fromMillis(now + 23 * 60 * 60 * 1000),
     deletedFromStatus: 'approved'
   }));
   await assertSucceeds(updateDoc(doc(adminDb, 'members', 'member-a'), {
@@ -137,18 +137,18 @@ test('only admins can move a record to trash and only within 30 days can restore
   }));
 });
 
-test('admins cannot create a trash window longer than 30 days or restore an expired record', async () => {
+test('admins cannot create a trash window longer than 24 hours or restore an expired record', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
   const now = Date.now();
   await assertFails(updateDoc(doc(adminDb, 'members', 'member-a'), {
     deletedAt: Timestamp.fromMillis(now), deletedBy: 'active-admin',
-    restoreUntil: Timestamp.fromMillis(now + 31 * 86400000),
+    restoreUntil: Timestamp.fromMillis(now + 25 * 60 * 60 * 1000),
     deletedFromStatus: 'approved'
   }));
 
   await env.withSecurityRulesDisabled(async context => {
     await updateDoc(doc(context.firestore(), 'members', 'member-a'), {
-      deletedAt: Timestamp.fromMillis(now - 31 * 86400000),
+      deletedAt: Timestamp.fromMillis(now - 25 * 60 * 60 * 1000),
       deletedBy: 'active-admin',
       restoreUntil: Timestamp.fromMillis(now - 86400000),
       deletedFromStatus: 'approved'
@@ -270,7 +270,7 @@ test('only expired trashed member records and inactive directory copies can be p
     const db = context.firestore();
     await setDoc(doc(db, 'members', 'expired-member'), {
       uid: 'expired-member', status: 'approved',
-      deletedAt: Timestamp.fromMillis(Date.now() - 31 * 24 * 60 * 60 * 1000),
+      deletedAt: Timestamp.fromMillis(Date.now() - 25 * 60 * 60 * 1000),
       restoreUntil: Timestamp.fromMillis(Date.now() - 1000)
     });
     await setDoc(doc(db, 'memberDirectory', 'expired-member'), {

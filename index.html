@@ -17,6 +17,16 @@
   <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>
   <p>অগ্রগামী সাংবাদিকদের সংগঠন</p>
 </header>
+<nav id="adminPortalNav" class="portal-nav" aria-label="প্রশাসনিক নেভিগেশন" hidden>
+<button type="button" class="nav-home" data-scroll-target="publicHomeSection">১. হোম</button>
+<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="adminCommitteeSection">কার্যনির্বাহী কমিটি</button></div></details>
+<details class="nav-dropdown"><summary>৩. সদস্য তালিকা</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminMemberListSection">আজীবন সদস্য</button><button type="button" data-scroll-target="adminMemberListSection">স্থায়ী সদস্য</button><button type="button" data-scroll-target="adminMemberListSection">সহযোগী সদস্য</button></div></details>
+<details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminApplicationSection">নতুন সদস্য আবেদন</button><button type="button" data-scroll-target="adminApplicationSection">নবায়ন আবেদন</button></div></details>
+<details class="nav-dropdown"><summary>৫. পদ ও চাঁদা</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminPositionSection">পদ ব্যবস্থাপনা</button><button type="button" data-scroll-target="adminPositionSection">চাঁদা নির্ধারণ</button></div></details>
+<details class="nav-dropdown"><summary>৬. পেমেন্ট</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminPaymentSection">পেমেন্ট ব্যবস্থাপনা</button><button type="button" data-scroll-target="adminPaymentSection">রসিদ ও হিসাব</button></div></details>
+<details class="nav-dropdown"><summary>৭. আইডি কার্ড</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminIdCardSection">নতুন কার্ডের আবেদন</button><button type="button" data-scroll-target="adminIdCardSection">সংশোধনের আবেদন</button></div></details>
+<details class="nav-dropdown"><summary>৮. নোটিশ বোর্ড</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminNoticeSection">নোটিশ প্রকাশ</button><button type="button" data-scroll-target="adminNoticeSection">PDF সংযুক্তি</button></div></details>
+</nav>
 
 <main>
 <!-- LOGIN AND REGISTRATION -->
@@ -250,16 +260,7 @@
   <!-- ADMIN DASHBOARD -->
   <section id="adminArea" hidden>
     <h3>প্রশাসনিক ড্যাশবোর্ড</h3>
-<nav class="portal-nav" aria-label="প্রশাসনিক নেভিগেশন">
-<button type="button" class="nav-home" data-scroll-target="publicHomeSection">১. হোম</button>
-<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="adminCommitteeSection">কার্যনির্বাহী কমিটি</button></div></details>
-<details class="nav-dropdown"><summary>৩. সদস্য তালিকা</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminMemberListSection">আজীবন সদস্য</button><button type="button" data-scroll-target="adminMemberListSection">স্থায়ী সদস্য</button><button type="button" data-scroll-target="adminMemberListSection">সহযোগী সদস্য</button></div></details>
-<details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminApplicationSection">নতুন সদস্য আবেদন</button><button type="button" data-scroll-target="adminApplicationSection">নবায়ন আবেদন</button></div></details>
-<details class="nav-dropdown"><summary>৫. পদ ও চাঁদা</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminPositionSection">পদ ব্যবস্থাপনা</button><button type="button" data-scroll-target="adminPositionSection">চাঁদা নির্ধারণ</button></div></details>
-<details class="nav-dropdown"><summary>৬. পেমেন্ট</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminPaymentSection">পেমেন্ট ব্যবস্থাপনা</button><button type="button" data-scroll-target="adminPaymentSection">রসিদ ও হিসাব</button></div></details>
-<details class="nav-dropdown"><summary>৭. আইডি কার্ড</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminIdCardSection">নতুন কার্ডের আবেদন</button><button type="button" data-scroll-target="adminIdCardSection">সংশোধনের আবেদন</button></div></details>
-<details class="nav-dropdown"><summary>৮. নোটিশ বোর্ড</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminNoticeSection">নোটিশ প্রকাশ</button><button type="button" data-scroll-target="adminNoticeSection">PDF সংযুক্তি</button></div></details>
-</nav>
+
 <div class="formsection" id="adminHomepageSettings"><h3>হোমপেজের পরিচিতি ও নেতৃত্বের তথ্য</h3><p class="hint">সংগঠনের অনুমোদিত লক্ষ্য-উদ্দেশ্য এবং সভাপতি/সাধারণ সম্পাদকের সঠিক নাম, মোবাইল ও ছবি এখানে দিন। প্রকাশিত তথ্য সবাই দেখতে পাবেন।</p><label>সংগঠনের লক্ষ্য ও উদ্দেশ্য<textarea id="siteAboutText" rows="8" maxlength="5000"></textarea></label><div class="grid"><label>সভাপতির নাম<input id="sitePresidentName" maxlength="100"></label><label>সভাপতির মোবাইল<input id="sitePresidentPhone" type="tel" maxlength="20"></label><label>সভাপতির ছবি<input id="sitePresidentPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>সাধারণ সম্পাদকের নাম<input id="siteSecretaryName" maxlength="100"></label><label>সাধারণ সম্পাদকের মোবাইল<input id="siteSecretaryPhone" type="tel" maxlength="20"></label><label>সাধারণ সম্পাদকের ছবি<input id="siteSecretaryPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"></label></div><p class="hint">JPG/PNG/WEBP ছবি সর্বোচ্চ ২ MB; সংরক্ষণের আগে সংকুচিত হবে। নতুন ছবি না দিলে আগের ছবি থাকবে।</p><button class="primary" id="saveHomepageSettings" type="button">হোমপেজের তথ্য সংরক্ষণ</button><div id="homepageSettingsStatus" class="hint"></div></div>
 
     <div class="formsection" id="adminCommitteeSection">
@@ -346,7 +347,7 @@
 
     <div class="formsection" id="adminTrashSection">
       <h3>ট্র্যাশ / মুছে ফেলা আবেদন ও সদস্য</h3>
-      <p class="hint">এখানে পাঠানো রেকর্ড ৩০ দিন পর্যন্ত ফিরিয়ে আনা যাবে। সদস্যের পেমেন্ট ও হিসাবের রেকর্ড আলাদা থাকবে। ৩০ দিন পূর্ণ হলে স্বয়ংক্রিয় স্থায়ী মুছে ফেলার ব্যবস্থা এখনো সক্রিয় নয়।</p>
+      <p class="hint">এখানে পাঠানো রেকর্ড ২৪ ঘণ্টা পর্যন্ত ফিরিয়ে আনা যাবে। সময় শেষ হলে নির্ধারিত ব্যাকগ্রাউন্ড কাজ স্বয়ংক্রিয়ভাবে স্থায়ীভাবে মুছে ফেলবে। সদস্যের পেমেন্ট ও হিসাবের রেকর্ড সংরক্ষিত থাকবে।</p>
       <div id="trashManagement"><p class="empty">ট্র্যাশ লোড হচ্ছে...</p></div>
     </div>
 

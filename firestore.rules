@@ -86,7 +86,7 @@ service cloud.firestore {
         && request.resource.data.deletedBy == request.auth.uid
         && request.resource.data.restoreUntil is timestamp
         && request.resource.data.restoreUntil > request.time
-        && request.resource.data.restoreUntil <= request.time + duration.value(30, 'd')
+        && request.resource.data.restoreUntil <= request.time + duration.value(1, 'd')
         && request.resource.data.deletedFromStatus == resource.data.status;
     }
 
@@ -99,7 +99,7 @@ service cloud.firestore {
         && request.resource.data.get('restoreUntil', null) == null
         && request.resource.data.get('deletedFromStatus', null) == null
         && resource.data.restoreUntil is timestamp
-        && request.time <= resource.data.restoreUntil;
+        && resource.data.deletedAt >= request.time - duration.value(1, 'd');
     }
 
     function validAdminMemberEdit() {
@@ -193,11 +193,11 @@ service cloud.firestore {
           : validRestore()
       );
 
-      // A trashed member can be permanently removed only after the 30-day restore window.
+      // A trashed member can be permanently removed only after the 24-hour restore window.
       allow delete: if admin()
         && resource.data.get('deletedAt', null) is timestamp
         && resource.data.get('restoreUntil', null) is timestamp
-        && resource.data.restoreUntil <= request.time;
+        && (resource.data.restoreUntil <= request.time || resource.data.deletedAt <= request.time - duration.value(1, 'd'));
     }
 
     match /payments/{paymentId} {
