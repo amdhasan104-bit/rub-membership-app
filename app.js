@@ -630,32 +630,75 @@ async function renderMember(m) {
     </div>
   `;
 
-  renderIdCard(m);
+  await renderIdCard(m);
   renderRenewalForm(m);
   await renderMemberPayments(m);
   await renderMemberNotices();
 }
 
-function renderIdCard(m) {
-  $('myIdCard').innerHTML = `
-    <div id="printCard" style="
-      max-width:360px;margin:12px auto;padding:18px;
-      border:3px solid #087f78;border-radius:14px;
-      text-align:center;background:#f5fffc;color:#17324d">
-      <div style="font-size:20px;font-weight:bold;color:#087f78">
-        RUB
-      </div>
-      <h3 style="margin:5px">রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h3>
-      <hr>
-      <p><b>${safe(m.fullName)}</b></p>
-      <p>${safe(m.roleName || 'সাধারণ সদস্য')}</p>
-      <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
-      <p>ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
-      <p>মোবাইল: ${safe(m.phone)}</p>
-      <small>অনুমোদিত সদস্য পরিচয়পত্র</small>
-    </div>
-    <button class="primary" type="button" onclick="window.print()">আইডি কার্ড প্রিন্ট / PDF</button>
-  `;
+async function renderIdCard(m) {
+  const host = $('myIdCard');
+  host.innerHTML = '<p class="empty">আইডি কার্ডের তথ্য লোড হচ্ছে...</p>';
+  try {
+    const requestQuery = query(collection(db, 'idCardRequests'), where('uid', '==', m.uid));
+    const snapshot = await getDocs(requestQuery);
+    const requests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0));
+    const approved = requests.find(r => r.status === 'approved');
+    const pending = requests.find(r => r.status === 'pending');
+    const statusText = r => r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'পর্যালোচনাধীন';
+    host.innerHTML = `
+      ${approved ? `
+        <div id="printCard" class="id-card">
+          <div class="id-card-brand">RUB</div>
+          <h3>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h3>
+          <p class="id-card-label">সদস্য পরিচয়পত্র</p><hr>
+          <p><b>নাম:</b> ${safe(approved.memberName)}</p>
+          <p><b>সদস্য নম্বর:</b> ${safe(approved.memberNo)}</p>
+          <p><b>মোবাইল:</b> ${safe(approved.phone)}</p>
+          <p><b>জাতীয় পরিচয়পত্র:</b> ${safe(approved.nidNumber || 'উল্লেখ নেই')}</p>
+          <p><b>গণমাধ্যম:</b> ${safe(approved.mediaName)}</p>
+          <p><b>ইস্যুর তারিখ:</b> ${safe(approved.issueDate)}</p>
+          <p><b>মেয়াদ:</b> ${safe(approved.expiryDate)}</p>
+          <div class="id-card-sign">সভাপতি / সাধারণ সম্পাদকের স্বাক্ষর</div>
+        </div>
+        <button class="primary" id="printMemberCard" type="button">আইডি কার্ড প্রিন্ট / PDF</button>
+      ` : '<p class="empty">এখনো অনুমোদিত আইডি কার্ড ইস্যু হয়নি।</p>'}
+      ${requests.length ? '<div class="profilebox"><b>আবেদনের অবস্থা</b>' + requests.map(r => '<p>' + (r.requestType === 'correction' ? 'সংশোধন আবেদন' : 'নতুন কার্ড আবেদন') + ': ' + statusText(r) + '</p>').join('') + '</div>' : ''}
+      ${pending ? '<p class="hint">আপনার একটি আবেদন পর্যালোচনাধীন। সিদ্ধান্ত না হওয়া পর্যন্ত নতুন আবেদন করা যাবে না।</p>' : `
+        <form id="idCardRequestForm" class="formsection">
+          <h4>${approved ? 'আইডি কার্ড সংশোধনের আবেদন' : 'নতুন আইডি কার্ডের আবেদন'}</h4>
+          <label>নাম <input value="${safe(m.fullName)}" disabled></label>
+          <label>সদস্য নম্বর <input value="${safe(m.memberNo)}" disabled></label>
+          <label>মোবাইল <input value="${safe(m.phone)}" disabled></label>
+          <label>জাতীয় পরিচয়পত্র নম্বর <input value="${safe(m.nidNumber || '')}" disabled></label>
+          <label>গণমাধ্যম <input value="${safe(m.mediaName || '')}" disabled></label>
+          ${approved ? '<label>কী সংশোধন প্রয়োজন? <textarea id="idCardCorrectionReason" rows="3" maxlength="500" required></textarea></label>' : ''}
+          <button class="primary" type="submit">আবেদন জমা দিন</button>
+        </form>
+      `}
+    `;
+    const printButton = $('printMemberCard');
+    if (printButton) printButton.onclick = () => window.print();
+    const form = $('idCardRequestForm');
+    if (form) form.onsubmit = async event => {
+      event.preventDefault();
+      try {
+        await addDoc(collection(db, 'idCardRequests'), {
+          uid: m.uid, memberName: m.fullName, memberNo: m.memberNo,
+          phone: m.phone, nidNumber: m.nidNumber || '',
+          mediaName: m.mediaName || '',
+          requestType: approved ? 'correction' : 'new',
+          correctionReason: approved ? $('idCardCorrectionReason').value.trim() : '',
+          status: 'pending', createdAt: serverTimestamp()
+        });
+        message('আইডি কার্ডের আবেদন জমা হয়েছে। প্রশাসকের অনুমোদনের অপেক্ষা করুন।');
+        await renderIdCard(m);
+      } catch (error) { message(errorText(error), true); }
+    };
+  } catch (error) {
+    host.textContent = 'আইডি কার্ডের তথ্য লোড করা যায়নি। ' + errorText(error);
+  }
 }
 
 // Load payments for a member
@@ -771,7 +814,7 @@ async function renderAdmin() {
   renderMemberChangeManagement();
   renderNoticeManagement();
   renderFinancialReports();
-  renderIdCardManagement();
+  await renderIdCardManagement();
 }
 
 async function loadAdminData() {
@@ -1654,17 +1697,49 @@ async function toggleCommitteeMember(id) {
   }
 }
 
-// ID card admin list
-function renderIdCardManagement() {
-  const approved = allMembers.filter(m => m.status === 'approved');
-  $('idCardManagement').innerHTML = approved.length
-    ? approved.map(m => `
+// ID card admin list and review actions
+async function renderIdCardManagement() {
+  const host = $('idCardManagement');
+  try {
+    const snapshot = await getDocs(collection(db, 'idCardRequests'));
+    const requests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0));
+    host.innerHTML = requests.length ? requests.map(r => `
       <div class="profilebox">
-        ${safe(m.fullName)} — ${safe(m.memberNo)}
-        <p>${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+        <b>${safe(r.memberName)} — ${safe(r.memberNo)}</b>
+        <p>ধরন: ${r.requestType === 'correction' ? 'সংশোধন' : 'নতুন কার্ড'}</p>
+        <p>মোবাইল: ${safe(r.phone)} | NID: ${safe(r.nidNumber || 'উল্লেখ নেই')}</p>
+        <p>গণমাধ্যম: ${safe(r.mediaName || '')}</p>
+        ${r.correctionReason ? '<p>সংশোধনের কারণ: ' + safe(r.correctionReason) + '</p>' : ''}
+        <p>অবস্থা: ${r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'অপেক্ষমাণ'}</p>
+        ${r.status === 'pending' ? '<button type="button" class="primary" data-card-review="approved" data-request-id="' + safe(r.id) + '">অনুমোদন ও কার্ড ইস্যু</button> <button type="button" class="secondary" data-card-review="rejected" data-request-id="' + safe(r.id) + '">প্রত্যাখ্যান</button>' : ''}
+        ${r.status === 'approved' ? '<p>ইস্যু: ' + safe(r.issueDate) + ' | মেয়াদ: ' + safe(r.expiryDate) + '</p>' : ''}
       </div>
-    `).join('')
-    : '<p class="empty">অনুমোদিত সদস্য নেই।</p>';
+    `).join('') : '<p class="empty">কোনো আইডি কার্ডের আবেদন নেই।</p>';
+    host.querySelectorAll('[data-card-review]').forEach(button => {
+      button.onclick = () => reviewIdCardRequest(button.dataset.requestId, button.dataset.cardReview);
+    });
+  } catch (error) {
+    host.textContent = 'আইডি কার্ডের আবেদন লোড করা যায়নি। ' + errorText(error);
+  }
+}
+
+async function reviewIdCardRequest(requestId, status) {
+  if (!['approved', 'rejected'].includes(status)) return;
+  try {
+    const approved = status === 'approved';
+    const date = today();
+    await updateDoc(doc(db, 'idCardRequests', requestId), {
+      status,
+      issueDate: approved ? date : '',
+      expiryDate: approved ? currentYear() + '-12-31' : '',
+      reviewedAt: serverTimestamp(),
+      reviewedBy: auth.currentUser.uid,
+      adminNote: ''
+    });
+    message(approved ? 'আইডি কার্ড অনুমোদন ও ইস্যু হয়েছে।' : 'আবেদন প্রত্যাখ্যান করা হয়েছে।');
+    await renderIdCardManagement();
+  } catch (error) { message(errorText(error), true); }
 }
 
 // Financial report
