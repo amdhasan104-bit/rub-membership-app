@@ -278,11 +278,11 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
           'uid', 'memberName', 'memberNo', 'phone', 'nidNumber',
-          'mediaName', 'photoPath', 'requestType', 'correctionReason', 'status', 'createdAt'
+          'mediaName', 'photoData', 'requestType', 'correctionReason', 'status', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
           'uid', 'memberName', 'memberNo', 'phone', 'mediaName',
-          'photoPath', 'requestType', 'status', 'createdAt'
+          'photoData', 'requestType', 'status', 'createdAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && exists(/databases/$(database)/documents/members/$(request.auth.uid))
@@ -293,9 +293,32 @@ service cloud.firestore {
         && request.resource.data.phone == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.phone
         && request.resource.data.mediaName == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('mediaName', '')
         && request.resource.data.get('nidNumber', '') == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('nidNumber', '')
-        && request.resource.data.photoPath is string
-        && request.resource.data.photoPath.size() <= 200
-        && request.resource.data.photoPath == 'id-card-photos/' + request.auth.uid + '/' + requestId
+        && request.resource.data.photoData is string
+        && request.resource.data.photoData.size() <= 780000
+        && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+
+        && request.resource.data.requestType in ['new', 'correction']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.get('correctionReason', '') is string
+        && request.resource.data.get('correctionReason', '').size() <= 500;
+
+      allow update: if admin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'issueDate', 'expiryDate', 'reviewedAt', 'reviewedBy', 'adminNote'
+        ])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.issueDate is string
+        && request.resource.data.expiryDate is string
+        && request.resource.data.reviewedAt is timestamp
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.adminNote is string
+        && request.resource.data.adminNote.size() <= 500;
+
+      allow delete: if false;
+    }
+
+    )
         && request.resource.data.requestType in ['new', 'correction']
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt is timestamp
