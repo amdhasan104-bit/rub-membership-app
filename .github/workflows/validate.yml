@@ -16,9 +16,9 @@ jobs:
           node-version: 20
       - name: Check JavaScript module syntax
         run: node --input-type=module --check < app.js
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
-      - name: Validate Firestore rules with emulator
-        run: firebase emulators:exec --project demo-rub-membership --only firestore "echo Firestore rules loaded successfully"
+      - name: Install project dependencies
+        run: npm install --no-package-lock
+      - name: Run Firestore security rules tests
+        run: npm run test:rules
         env:
           CI: true
