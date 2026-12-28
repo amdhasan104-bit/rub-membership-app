@@ -345,6 +345,7 @@ function renderRenewalForm(m) {
     '<p class="hint">শূন্যতা বা নৈতিক স্খলনের অভিযোগ রয়েছে এমন সদস্যের নবায়ন কার্যনির্বাহী কমিটির পর্যালোচনা সাপেক্ষে অনুমোদিত হবে। (ধারা ৪.১৪.৫)</p>',
     '<div class="renewal-form-actions"><button class="secondary" type="button" id="printRenewalForm">ফরম প্রিন্ট / PDF</button><button class="primary" type="submit">নবায়ন আবেদন জমা দিন</button></div></form>'
   ].join('');
+  $('printRenewalForm').addEventListener('click', () => window.print());
   $('memberRenewalForm').addEventListener('submit', async e => {
     e.preventDefault();
     const category = document.querySelector('input[name="renewCategory"]:checked')?.value;
