@@ -945,8 +945,16 @@ async function saveHomepageSettings() {
       secretaryName: $('siteSecretaryName').value.trim(), secretaryPhone: $('siteSecretaryPhone').value.trim(), secretaryPhoto,
       updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid
     });
-    await loadHomepageSettings(); $('homepageSettingsStatus').textContent = 'হোমপেজের তথ্য সংরক্ষিত ও প্রকাশিত হয়েছে।';
-    $('sitePresidentPhotoFile').value = ''; $('siteSecretaryPhotoFile').value = ''; message('হোমপেজের তথ্য প্রকাশ হয়েছে।');
+    await loadHomepageSettings();
+    $('siteAboutText').value = '';
+    $('sitePresidentName').value = '';
+    $('sitePresidentPhone').value = '';
+    $('siteSecretaryName').value = '';
+    $('siteSecretaryPhone').value = '';
+    $('sitePresidentPhotoFile').value = '';
+    $('siteSecretaryPhotoFile').value = '';
+    $('homepageSettingsStatus').textContent = 'তথ্য সংরক্ষিত ও প্রকাশিত হয়েছে; ইনপুট ফরম খালি করা হয়েছে।';
+    message('হোমপেজের তথ্য প্রকাশ হয়েছে এবং ইনপুট ফরম খালি করা হয়েছে।');
   } catch (error) { message(errorText(error), true); }
 }
 
@@ -1217,21 +1225,21 @@ async function cancelOldPending() {
 }
 
 
-// Admin soft-delete and 30-day recovery. Payment documents are not modified.
+// Admin soft-delete and 24-hour recovery. Payment documents are not modified.
 async function moveMemberToTrash(uid) {
   try {
     if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
     const m = allMembers.find(x => x.id === uid);
     if (!m) throw new Error('রেকর্ডটি পাওয়া যায়নি বা ইতিমধ্যে ট্র্যাশে আছে।');
-    if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” ট্র্যাশে পাঠাবেন? ৩০ দিনের মধ্যে ফিরিয়ে আনা যাবে। পেমেন্টের ইতিহাস মুছবে না।')) return;
+    if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” ট্র্যাশে পাঠাবেন? ২৪ ঘণ্টার মধ্যে ফিরিয়ে আনা যাবে। পেমেন্টের ইতিহাস মুছবে না।')) return;
     const now = new Date();
     await updateDoc(doc(db, 'members', uid), {
       deletedAt: now,
       deletedBy: auth.currentUser.uid,
-      restoreUntil: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+      restoreUntil: new Date(now.getTime() + 24 * 60 * 60 * 1000),
       deletedFromStatus: m.status || null
     });
-    message('রেকর্ড ট্র্যাশে পাঠানো হয়েছে। ৩০ দিনের মধ্যে পুনরুদ্ধার করা যাবে।');
+    message('রেকর্ড ট্র্যাশে পাঠানো হয়েছে। ২৪ ঘণ্টার মধ্যে পুনরুদ্ধার করা যাবে।');
     await renderAdmin();
   } catch (e) { message(errorText(e), true); }
 }
@@ -1263,7 +1271,7 @@ async function purgeExpiredTrash() {
         oldCategory: member.category || '',
         newCategory: '',
         decisionDate: today(),
-        decisionReference: 'ট্র্যাশে পাঠানোর ৩০ দিনের পুনরুদ্ধার সময় শেষ; অ্যাডমিন ড্যাশবোর্ড খোলার সময় স্থায়ী অপসারণ',
+        decisionReference: 'ট্র্যাশে পাঠানোর ২৪ ঘণ্টার পুনরুদ্ধার সময় শেষ; নির্ধারিত স্বয়ংক্রিয় পরিষ্কার কাজের মাধ্যমে স্থায়ী অপসারণ',
         changedBy: auth.currentUser.uid,
         changedAt: serverTimestamp()
       });
@@ -1274,7 +1282,7 @@ async function purgeExpiredTrash() {
   const removedIds = new Set(expired.map(m => m.id));
   trashedMembers = trashedMembers.filter(m => !removedIds.has(m.id));
   allMembers = allMembers.filter(m => !removedIds.has(m.id));
-  message('৩০ দিনের মেয়াদ শেষ হওয়ায় ' + removed.toLocaleString('bn-BD') + 'টি ট্র্যাশ সদস্য রেকর্ড স্থায়ীভাবে অপসারণ হয়েছে। পেমেন্ট ও সদস্য-ইতিহাস সংরক্ষিত আছে।');
+  message('২৪ ঘণ্টার মেয়াদ শেষ হওয়ায় ' + removed.toLocaleString('bn-BD') + 'টি ট্র্যাশ সদস্য রেকর্ড স্থায়ীভাবে অপসারণ হয়েছে। পেমেন্ট ও সদস্য-ইতিহাস সংরক্ষিত আছে।');
 }
 
 function renderTrash() {
@@ -1287,8 +1295,8 @@ function renderTrash() {
       <b>${safe(m.fullName || 'নাম নেই')}</b>
       <p>ইমেইল: ${safe(m.email || '')} · মোবাইল: ${safe(m.phone || '')}</p>
       <p>আগের অবস্থা: ${safe(statusName(m.deletedFromStatus || m.status))}</p>
-      <p>পুনরুদ্ধারের শেষ সময়: ${safe(until ? until.toLocaleString('bn-BD') : 'সময় পাওয়া যায়নি')}</p>
-      ${expired ? '<p class="hint">৩০ দিনের সময় শেষ; প্রশাসনিক যাচাইয়ের পর নিরাপদ স্থায়ী অপসারণ প্রয়োজন।</p>' : '<button class="secondary" data-restore-member="' + safe(m.id) + '">পুনরুদ্ধার</button>'}
+      <p>পুনরুদ্ধারের শেষ সময় (২৪ ঘণ্টা): ${safe(until ? until.toLocaleString('bn-BD') : 'সময় পাওয়া যায়নি')}</p>
+      ${expired ? '<p class="hint">২৪ ঘণ্টার সময় শেষ; স্বয়ংক্রিয় স্থায়ী অপসারণের অপেক্ষায়।</p>' : '<button class="secondary" data-restore-member="' + safe(m.id) + '">পুনরুদ্ধার</button>'}
     </div>`;
   }).join('') : '<p class="empty">ট্র্যাশে কোনো রেকর্ড নেই।</p>';
   root.querySelectorAll('[data-restore-member]').forEach(b => b.onclick = () => restoreMember(b.dataset.restoreMember));
@@ -1300,7 +1308,7 @@ async function restoreMember(uid) {
     const m = trashedMembers.find(x => x.id === uid);
     if (!m) throw new Error('ট্র্যাশ রেকর্ড পাওয়া যায়নি।');
     const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
-    if (until && until.getTime() < Date.now()) throw new Error('পুনরুদ্ধারের ৩০ দিনের সময় শেষ হয়েছে।');
+    if (until && until.getTime() < Date.now()) throw new Error('পুনরুদ্ধারের ২৪ ঘণ্টার সময় শেষ হয়েছে।');
     if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” পুনরুদ্ধার করবেন?')) return;
     await updateDoc(doc(db, 'members', uid), { deletedAt: null, deletedBy: null, restoreUntil: null, deletedFromStatus: null });
     message('রেকর্ড পুনরুদ্ধার হয়েছে।');
