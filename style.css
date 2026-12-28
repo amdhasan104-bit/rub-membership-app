@@ -410,3 +410,51 @@ button.danger:hover {
   #memberRenewalForm label,
   #memberRenewalForm li { break-inside: avoid; }
 }
+
+
+.registration-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.registration-form-actions button { width: 100%; margin-top: 0; }
+@media (max-width: 520px) {
+  .registration-form-actions { grid-template-columns: 1fr; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body * { visibility: hidden !important; }
+  #registerForm, #registerForm * { visibility: visible !important; }
+  #registerForm {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+  }
+  #registerForm .registration-form-actions,
+  #registerForm button { display: none !important; }
+  #registerForm input,
+  #registerForm textarea,
+  #registerForm select {
+    color: #000;
+    background: #fff;
+    border: 1px solid #777;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #registerForm h3 { break-after: avoid; }
+  #registerForm label,
+  #registerForm li { break-inside: avoid; }
+  #registerForm .formsection { break-inside: auto; }
+}

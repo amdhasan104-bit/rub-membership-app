@@ -155,6 +155,8 @@ $('registerTab').onclick = () => {
   clearMessage();
 };
 
+$('printRegistrationForm').addEventListener('click', () => window.print());
+
 // Login
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
