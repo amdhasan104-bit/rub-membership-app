@@ -378,7 +378,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if admin()
         && request.resource.data.keys().hasOnly([
-          'committeeType', 'name', 'position', 'mediaName', 'sortOrder',
+          'committeeType', 'name', 'position', 'mediaName', 'sortOrder', 'committeePhoto',
           'active', 'createdAt', 'createdBy'
         ])
         && request.resource.data.committeeType in ['executive', 'advisory']
@@ -390,6 +390,7 @@ service cloud.firestore {
         && request.resource.data.position.size() <= 100
         && request.resource.data.mediaName is string
         && request.resource.data.mediaName.size() <= 150
+        && (!('committeePhoto' in request.resource.data) || (request.resource.data.committeePhoto is string && request.resource.data.committeePhoto.size() <= 180000))
         && request.resource.data.sortOrder is int
         && request.resource.data.sortOrder >= 0
         && request.resource.data.sortOrder <= 10000
@@ -398,7 +399,7 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.uid;
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'committeeType', 'name', 'position', 'mediaName', 'sortOrder',
+          'committeeType', 'name', 'position', 'mediaName', 'sortOrder', 'committeePhoto',
           'active', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data.committeeType in ['executive', 'advisory']
@@ -410,6 +411,7 @@ service cloud.firestore {
         && request.resource.data.position.size() <= 100
         && request.resource.data.mediaName is string
         && request.resource.data.mediaName.size() <= 150
+        && (!('committeePhoto' in request.resource.data) || (request.resource.data.committeePhoto is string && request.resource.data.committeePhoto.size() <= 180000))
         && request.resource.data.sortOrder is int
         && request.resource.data.sortOrder >= 0
         && request.resource.data.sortOrder <= 10000

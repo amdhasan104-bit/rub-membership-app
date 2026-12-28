@@ -669,3 +669,30 @@ button.danger:hover {
   }
   .receipt-signatures { display: flex; justify-content: space-between; margin-top: 28mm; }
 }
+
+/* Public committee: horizontal, four-row executive layout */
+.committee-group { margin: 18px 0 24px; }
+.committee-group > h3 { padding-bottom: 8px; border-bottom: 2px solid var(--gold); }
+.committee-row-section { margin: 16px 0; }
+.committee-row-section h4 { margin: 0 0 9px; color: #52666c; font-size: 13px; }
+.committee-row { display: grid; gap: 12px; align-items: stretch; }
+.committee-row-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.committee-row-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.committee-row-members { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+.committee-card { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; text-align: center; padding: 13px 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.committee-member-photo { width: 112px; height: 124px; object-fit: cover; border-radius: 9px; border: 1px solid #d8e3e2; background: #eef3f3; }
+.committee-member-photo.placeholder { display: grid; place-items: center; color: #75878b; font-size: 12px; }
+.committee-card b { display: block; font-size: 14px; }
+.committee-card p { margin: 4px 0 0; font-size: 12px; color: #60747a; }
+.committee-card .committee-position { color: var(--dark-green); font-weight: 700; }
+.committee-admin-thumb { width: 64px; height: 70px; object-fit: cover; border-radius: 7px; margin: 5px 0; }
+.committee-photo-preview { margin: 8px 0; }
+@media (max-width: 520px) {
+  .committee-row-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .committee-row-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .committee-row-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .committee-member-photo { width: 86px; height: 96px; }
+  .committee-card { padding: 9px 6px; }
+  .committee-card b { font-size: 12px; }
+  .committee-card p { font-size: 10px; }
+}
