@@ -336,6 +336,7 @@ test('member directory exposes only approved public fields to signed-in users', 
     active: true, updatedAt: Timestamp.now(), updatedBy: 'active-admin'
   };
   await assertSucceeds(setDoc(doc(adminDb, 'memberDirectory', 'member-a'), publicRecord));
+  await assertSucceeds(setDoc(doc(adminDb, 'memberDirectory', 'member-b'), { ...publicRecord, uid: 'member-b', active: false }));
   await assertSucceeds(getDoc(doc(memberDb, 'memberDirectory', 'member-a')));
   await assertFails(getDoc(doc(publicDb, 'memberDirectory', 'member-a')));
   await assertFails(setDoc(doc(memberDb, 'memberDirectory', 'member-b'), {
@@ -344,6 +345,6 @@ test('member directory exposes only approved public fields to signed-in users', 
   await assertFails(setDoc(doc(adminDb, 'memberDirectory', 'member-a'), {
     ...publicRecord, nidNumber: '1234567890'
   }));
-  await assertFails(getDoc(doc(pendingDb, 'memberDirectory', 'member-a')));
+  await assertFails(getDoc(doc(pendingDb, 'memberDirectory', 'member-b')));
 });
 
