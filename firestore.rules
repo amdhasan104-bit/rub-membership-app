@@ -411,6 +411,7 @@ service cloud.firestore {
         && request.resource.data.position.size() <= 100
         && request.resource.data.mediaName is string
         && request.resource.data.mediaName.size() <= 150
+        && (!('committeePhoto' in request.resource.data) || (request.resource.data.committeePhoto is string && request.resource.data.committeePhoto.size() <= 180000))
         && request.resource.data.sortOrder is int
         && request.resource.data.sortOrder >= 0
         && request.resource.data.sortOrder <= 10000
