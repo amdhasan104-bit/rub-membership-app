@@ -822,9 +822,14 @@ async function renderMemberPayments(m) {
             — <b>${money(p.amount)}</b>
             <p>জমার তারিখ: ${safe(p.paymentDate || '')}</p>
             <p>রসিদ নম্বর: ${safe(p.receiptNo || 'নেই')}</p>
+            <button type="button" class="secondary" data-print-payment="${safe(p.id)}">রসিদ প্রিন্ট / PDF</button>
           </div>
         `).join('')
       : '<p class="empty">এখনো কোনো টাকা জমা দেখানো হয়নি।</p>';
+    $('myPaymentHistory').querySelectorAll('[data-print-payment]').forEach(button => {
+      const payment = payments.find(p => p.id === button.dataset.printPayment);
+      button.onclick = () => payment && printPaymentReceipt(payment);
+    });
 
   } catch (e) {
     $('myFeeSummary').textContent = errorText(e);
@@ -835,7 +840,7 @@ async function renderMemberPayments(m) {
 async function renderMemberNotices() {
   try {
     const snap = await getDocs(collection(db, 'notices'));
-    const items = snap.docs.map(d => d.data())
+    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     $('myNotices').innerHTML = items.length
@@ -844,9 +849,14 @@ async function renderMemberNotices() {
           <b>${safe(n.title)}</b>
           <p>${safe(n.body)}</p>
           <small>${safe(dateValue(n.createdAt))}</small>
+          <button type="button" class="secondary" data-print-notice="${index}">নোটিশ প্রিন্ট / PDF</button>
         </div>
       `).join('')
       : '<p class="empty">কোনো নোটিশ নেই।</p>';
+    $('myNotices').querySelectorAll('[data-print-notice]').forEach((button, index) => {
+      const item = items[index];
+      button.onclick = () => item && printNotice(item.title, item.body, dateValue(item.createdAt));
+    });
   } catch (e) {
     $('myNotices').textContent = 'নোটিশ লোড করা যায়নি। Rules আপডেট প্রয়োজন হতে পারে।';
   }
@@ -1656,8 +1666,13 @@ async function loadPublishedNotices() {
         <b>${safe(d.data().title)}</b>
         <p>${safe(d.data().body)}</p>
         <small>${safe(dateValue(d.data().createdAt))}</small>
+        <button type="button" class="secondary" data-print-notice="${safe(d.id)}">নোটিশ প্রিন্ট / PDF</button>
       </div>
     `).join('');
+    snap.docs.forEach(d => {
+      const button = $('publishedNotices').querySelector('[data-print-notice="' + d.id + '"]');
+      if (button) button.onclick = () => printNotice(d.data().title, d.data().body, dateValue(d.data().createdAt));
+    });
   } catch (e) {
     $('publishedNotices').textContent = 'নোটিশ তালিকা লোড করা যায়নি।';
   }
