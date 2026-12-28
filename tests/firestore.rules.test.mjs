@@ -325,6 +325,40 @@ test('homepage settings are public-readable and admin-managed only', async () =>
 });
 
 
+
+test('notice PDF chunks are admin-uploaded, authenticated-readable, and immutable', async () => {
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  const memberDb = env.authenticatedContext('member-a').firestore();
+  const pendingDb = env.authenticatedContext('member-b').firestore();
+  const publicDb = env.unauthenticatedContext().firestore();
+  const notice = {
+    title: 'পরীক্ষার নোটিশ', body: '', attachmentName: 'notice.pdf',
+    attachmentSize: 1024, attachmentChunks: 1,
+    createdAt: Timestamp.now(), createdBy: 'active-admin'
+  };
+  await assertSucceeds(setDoc(doc(adminDb, 'notices', 'pdf-notice'), notice));
+  const chunk = {
+    noticeId: 'pdf-notice', index: 0, data: 'JVBERi0xLjQ=',
+    createdAt: Timestamp.now(), createdBy: 'active-admin'
+  };
+  await assertSucceeds(setDoc(doc(adminDb, 'noticeFiles', 'pdf-notice_0'), chunk));
+  await assertSucceeds(getDoc(doc(memberDb, 'noticeFiles', 'pdf-notice_0')));
+  await assertFails(getDoc(doc(publicDb, 'noticeFiles', 'pdf-notice_0')));
+  await assertFails(setDoc(doc(memberDb, 'noticeFiles', 'member-chunk'), chunk));
+  await assertFails(setDoc(doc(adminDb, 'noticeFiles', 'oversized-chunk'), {
+    ...chunk, data: 'x'.repeat(600001)
+  }));
+  await assertFails(setDoc(doc(adminDb, 'noticeFiles', 'extra-field'), {
+    ...chunk, privateData: 'blocked'
+  }));
+  await assertFails(setDoc(doc(adminDb, 'noticeFiles', 'pdf-notice_0'), {
+    ...chunk, data: 'changed'
+  }));
+  await assertFails(setDoc(doc(pendingDb, 'notices', 'member-notice'), {
+    ...notice, createdBy: 'member-b'
+  }));
+});
+
 test('member directory exposes only approved public fields to signed-in users', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
   const memberDb = env.authenticatedContext('member-a').firestore();
