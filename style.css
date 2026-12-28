@@ -531,3 +531,43 @@ button.danger:hover {
   #printDocument .print-signatures { display: flex; justify-content: space-between; gap: 8mm; margin-top: 8mm; }
   #printDocument .print-page-number { position: absolute; bottom: 0; right: 0; font-size: 7pt; }
 }
+
+/* Member identity card and its print layout. */
+.id-card {
+  max-width: 360px;
+  margin: 12px auto;
+  padding: 18px;
+  border: 3px solid #087f78;
+  border-radius: 12px;
+  text-align: center;
+  background: #f5fffc;
+  color: #17324d;
+}
+.id-card-brand { font-size: 22px; font-weight: 800; color: #087f78; }
+.id-card h3 { margin: 5px 0; }
+.id-card-label { font-weight: 700; letter-spacing: 1px; }
+.id-card p { text-align: left; overflow-wrap: anywhere; }
+.id-card-sign {
+  margin-top: 28px;
+  padding-top: 8px;
+  border-top: 1px solid #17324d;
+  text-align: center;
+  font-size: 12px;
+}
+@media print {
+  body * { visibility: hidden !important; }
+  #printCard, #printCard * { visibility: visible !important; }
+  #printCard {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 85mm !important;
+    max-width: 85mm !important;
+    min-height: 54mm !important;
+    margin: 0 !important;
+    border-radius: 3mm !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
