@@ -324,3 +324,27 @@ test('homepage settings are public-readable and admin-managed only', async () =>
   }));
 });
 
+
+test('member directory exposes only approved public fields to signed-in users', async () => {
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  const memberDb = env.authenticatedContext('member-a').firestore();
+  const pendingDb = env.authenticatedContext('member-b').firestore();
+  const publicDb = env.unauthenticatedContext().firestore();
+  const publicRecord = {
+    uid: 'member-a', fullName: 'Test Member', memberNo: 'RUB-001',
+    category: 'associate', roleName: 'সাধারণ সদস্য', mediaName: 'Test News',
+    active: true, updatedAt: Timestamp.now(), updatedBy: 'active-admin'
+  };
+  await assertSucceeds(setDoc(doc(adminDb, 'memberDirectory', 'member-a'), publicRecord));
+  await assertSucceeds(setDoc(doc(adminDb, 'memberDirectory', 'member-b'), { ...publicRecord, uid: 'member-b', active: false }));
+  await assertSucceeds(getDoc(doc(memberDb, 'memberDirectory', 'member-a')));
+  await assertFails(getDoc(doc(publicDb, 'memberDirectory', 'member-a')));
+  await assertFails(setDoc(doc(memberDb, 'memberDirectory', 'member-b'), {
+    ...publicRecord, uid: 'member-b'
+  }));
+  await assertFails(setDoc(doc(adminDb, 'memberDirectory', 'member-a'), {
+    ...publicRecord, nidNumber: '1234567890'
+  }));
+  await assertFails(getDoc(doc(pendingDb, 'memberDirectory', 'member-b')));
+});
+
