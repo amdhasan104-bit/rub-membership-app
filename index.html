@@ -27,15 +27,6 @@
   <p>সদস্য ব্যবস্থাপনা, হিসাব ও প্রশাসনিক সেবা</p>
 </section>
 
-<section id="publicHomeSection" class="panel"><h2>আমাদের পরিচিতি ও লক্ষ্য-উদ্দেশ্য</h2><div id="publicAboutText" class="about-copy"><p class="empty">সংগঠনের অনুমোদিত লক্ষ্য ও উদ্দেশ্যের তথ্য এখনো প্রকাশ করা হয়নি।</p></div><div class="leader-grid"><article class="leader-card"><img id="publicPresidentPhoto" alt="সভাপতির ছবি" hidden><h3>সভাপতি</h3><b id="publicPresidentName">তথ্য সংযোজন করা হয়নি</b><p id="publicPresidentPhone"></p></article><article class="leader-card"><img id="publicSecretaryPhoto" alt="সাধারণ সম্পাদকের ছবি" hidden><h3>সাধারণ সম্পাদক</h3><b id="publicSecretaryName">তথ্য সংযোজন করা হয়নি</b><p id="publicSecretaryPhone"></p></article></div></section>
-
-<section id="publicCommitteeSection" class="panel">
-  <h2>কমিটি</h2>
-  <div id="publicCommitteeList"><p class="empty">কমিটির তথ্য লোড হচ্ছে...</p></div>
-</section>
-
-<div id="notice" class="notice" hidden></div>
-
 <!-- LOGIN AND REGISTRATION -->
 <section id="auth" class="panel">
   <div class="tabs">
@@ -137,6 +128,13 @@
       </ol>
     </section>
 
+<section id="publicCommitteeSection" class="panel">
+  <h2>কমিটি</h2>
+  <div id="publicCommitteeList"><p class="empty">কমিটির তথ্য লোড হচ্ছে...</p></div>
+</section>
+
+<section id="publicHomeSection" class="panel"><h2>আমাদের পরিচিতি ও লক্ষ্য-উদ্দেশ্য</h2><div id="publicAboutText" class="about-copy"><p class="empty">সংগঠনের অনুমোদিত লক্ষ্য ও উদ্দেশ্যের তথ্য এখনো প্রকাশ করা হয়নি।</p></div><div class="leader-grid"><article class="leader-card"><img id="publicPresidentPhoto" alt="সভাপতির ছবি" hidden><h3>সভাপতি</h3><b id="publicPresidentName">তথ্য সংযোজন করা হয়নি</b><p id="publicPresidentPhone"></p></article><article class="leader-card"><img id="publicSecretaryPhoto" alt="সাধারণ সম্পাদকের ছবি" hidden><h3>সাধারণ সম্পাদক</h3><b id="publicSecretaryName">তথ্য সংযোজন করা হয়নি</b><p id="publicSecretaryPhone"></p></article></div></section>
+
     <section class="formsection">
       <h3>সদস্য হওয়ার আগ্রহের ব্যাখ্যা</h3>
       <label>কেন রিপোর্টার্স ইউনিটির সদস্য হতে চান? *
@@ -211,7 +209,7 @@
   <section id="memberArea" hidden>
     <nav class="portal-nav" aria-label="সদস্য নেভিগেশন">
 <button type="button" class="nav-home" data-scroll-target="publicHomeSection">১. হোম</button>
-<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="publicCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="publicCommitteeSection">নির্বাহী কমিটি</button></div></details>
+<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="publicCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="publicCommitteeSection">কার্যনির্বাহী কমিটি</button></div></details>
 <details class="nav-dropdown"><summary>৩. সদস্য তালিকা</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberDirectorySection">আজীবন সদস্য</button><button type="button" data-scroll-target="memberDirectorySection">স্থায়ী সদস্য</button><button type="button" data-scroll-target="memberDirectorySection">সহযোগী সদস্য</button></div></details>
 <details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberApplicationSection">সদস্যপদ নবায়ন</button><button type="button" data-scroll-target="memberApplicationSection">নবায়ন আবেদন</button></div></details>
 <details class="nav-dropdown"><summary>৫. পদ ও চাঁদা</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberDuesSection">আমার সাংগঠনিক পদ</button><button type="button" data-scroll-target="memberDuesSection">মাসিক চাঁদার হিসাব</button></div></details>
@@ -279,7 +277,12 @@
         <label>প্রদর্শনের ক্রম
           <input id="committeeSortOrder" type="number" min="0" max="10000" value="0">
         </label>
+        <label>সদস্যের ছবি (JPG/PNG/WEBP, সর্বোচ্চ ২ MB)
+          <input id="committeePhotoFile" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
       </div>
+      <div id="committeePhotoPreview" class="committee-photo-preview" hidden></div>
+      <p class="hint">নতুন ছবি না দিলে আগের ছবি অপরিবর্তিত থাকবে।</p>
       <button class="primary" id="saveCommittee" type="button">কমিটির তথ্য সংরক্ষণ</button>
       <button class="secondary" id="cancelCommitteeEdit" type="button" hidden>সম্পাদনা বাতিল</button>
       <div id="committeeManagementList"></div>
