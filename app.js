@@ -1659,8 +1659,12 @@ function renderNoticeManagement() {
       <input id="noticeTitle" maxlength="150">
     </label>
     <label>নোটিশের বিবরণ
-      <textarea id="noticeBody" rows="4"></textarea>
+      <textarea id="noticeBody" rows="4" maxlength="10000"></textarea>
     </label>
+    <label>মূল PDF ফাইল (ঐচ্ছিক; সর্বোচ্চ ৩ MB)
+      <input id="noticePdfFile" type="file" accept="application/pdf,.pdf">
+    </label>
+    <p class="hint">লিখিত নোটিশ অথবা PDF ফাইল—যেকোনো একটি বা দুটিই প্রকাশ করতে পারবেন।</p>
     <button class="primary" id="publishNotice" type="button">নোটিশ প্রকাশ</button>
     <div id="publishedNotices"></div>
   `;
@@ -1669,42 +1673,112 @@ function renderNoticeManagement() {
   loadPublishedNotices();
 }
 
+async function readNoticePdf(file) {
+  if (!file || file.type !== 'application/pdf' || file.size > 3 * 1024 * 1024) {
+    throw new Error('PDF ফাইল নির্বাচন করুন; সর্বোচ্চ আকার ৩ MB।');
+  }
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('PDF ফাইল পড়া যায়নি।'));
+    reader.readAsDataURL(file);
+  });
+  const base64 = dataUrl.split(',')[1] || '';
+  if (!base64.startsWith('JVBERi0')) throw new Error('ফাইলটি বৈধ PDF নয়।');
+  const chunkSize = 600000;
+  const chunks = [];
+  for (let i = 0; i < base64.length; i += chunkSize) chunks.push(base64.slice(i, i + chunkSize));
+  if (!chunks.length || chunks.length > 8) throw new Error('PDF ফাইলের আকার সীমার বেশি।');
+  return chunks;
+}
+
 async function publishNotice() {
   const title = $('noticeTitle').value.trim();
   const body = $('noticeBody').value.trim();
-
-  if (!title || !body) return message('নোটিশের শিরোনাম ও বিবরণ লিখুন।', true);
+  const file = $('noticePdfFile').files?.[0];
+  if (!title || (!body && !file)) return message('নোটিশের শিরোনাম এবং বিবরণ অথবা PDF ফাইল দিন।', true);
+  if (body.length > 10000) return message('নোটিশের বিবরণ ১০,০০০ অক্ষরের বেশি হতে পারবে না।', true);
 
   try {
-    await addDoc(collection(db, 'notices'), {
-      title,
-      body,
-      createdAt: serverTimestamp(),
-      createdBy: auth.currentUser.uid
+    let chunks = [];
+    if (file) chunks = await readNoticePdf(file);
+    const noticeRef = doc(collection(db, 'notices'));
+    const batch = writeBatch(db);
+    chunks.forEach((data, index) => {
+      batch.set(doc(db, 'noticeFiles', noticeRef.id + '_' + index), {
+        noticeId: noticeRef.id, index, data,
+        createdAt: serverTimestamp(), createdBy: auth.currentUser.uid
+      });
     });
+    const record = {
+      title, body, createdAt: serverTimestamp(), createdBy: auth.currentUser.uid
+    };
+    if (file) {
+      record.attachmentName = file.name.slice(0, 150);
+      record.attachmentSize = file.size;
+      record.attachmentChunks = chunks.length;
+    }
+    batch.set(noticeRef, record);
+    await batch.commit();
     message('নোটিশ প্রকাশ হয়েছে।');
     $('noticeTitle').value = '';
     $('noticeBody').value = '';
+    $('noticePdfFile').value = '';
     await loadPublishedNotices();
   } catch (e) {
     message(errorText(e), true);
   }
 }
 
+async function downloadNoticePdf(noticeId, fileName, chunkCount) {
+  try {
+    const snap = await getDocs(query(collection(db, 'noticeFiles'), where('noticeId', '==', noticeId)));
+    const rows = snap.docs.map(d => d.data()).sort((a, b) => Number(a.index) - Number(b.index));
+    if (rows.length !== chunkCount || rows.some((row, index) => row.index !== index)) {
+      throw new Error('PDF-এর সব অংশ পাওয়া যায়নি। অ্যাডমিনকে জানান।');
+    }
+    const bytes = new Uint8Array(rows.reduce((total, row) => total + atob(row.data).length, 0));
+    let offset = 0;
+    rows.forEach(row => {
+      const binary = atob(row.data);
+      for (let i = 0; i < binary.length; i++) bytes[offset++] = binary.charCodeAt(i);
+    });
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName || 'notice.pdf';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    message(errorText(error), true);
+  }
+}
+
 async function loadPublishedNotices() {
   try {
     const snap = await getDocs(collection(db, 'notices'));
-    $('publishedNotices').innerHTML = snap.docs.map(d => `
-      <div class="profilebox">
-        <b>${safe(d.data().title)}</b>
-        <p>${safe(d.data().body)}</p>
-        <small>${safe(dateValue(d.data().createdAt))}</small>
-        <button type="button" class="secondary" data-print-notice="${safe(d.id)}">নোটিশ প্রিন্ট / PDF</button>
-      </div>
-    `).join('');
-    snap.docs.forEach(d => {
-      const button = $('publishedNotices').querySelector('[data-print-notice="' + d.id + '"]');
-      if (button) button.onclick = () => printNotice(d.data().title, d.data().body, dateValue(d.data().createdAt));
+    const docs = snap.docs.slice().sort((a, b) =>
+      (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
+    $('publishedNotices').innerHTML = docs.map(d => {
+      const notice = d.data();
+      return `
+        <div class="profilebox">
+          <b>${safe(notice.title)}</b>
+          ${notice.body ? '<p>' + safe(notice.body) + '</p>' : ''}
+          <small>${safe(dateValue(notice.createdAt))}</small>
+          ${notice.attachmentName ? '<p>সংযুক্তি: ' + safe(notice.attachmentName) + ' (' + safe(notice.attachmentSize) + ' bytes)</p><button type="button" class="secondary" data-download-notice="${safe(d.id)}">মূল PDF ডাউনলোড</button>' : ''}
+          ${notice.body ? '<button type="button" class="secondary" data-print-notice="${safe(d.id)}">নোটিশ প্রিন্ট / PDF</button>' : ''}
+        </div>
+      `;
+    }).join('') || '<p class="empty">এখনো কোনো নোটিশ প্রকাশ করা হয়নি।</p>';
+    docs.forEach(d => {
+      const notice = d.data();
+      const download = $('publishedNotices').querySelector('[data-download-notice="' + d.id + '"]');
+      if (download) download.onclick = () => downloadNoticePdf(d.id, notice.attachmentName, notice.attachmentChunks);
+      const print = $('publishedNotices').querySelector('[data-print-notice="' + d.id + '"]');
+      if (print) print.onclick = () => printNotice(notice.title, notice.body, dateValue(notice.createdAt));
     });
   } catch (e) {
     $('publishedNotices').textContent = 'নোটিশ তালিকা লোড করা যায়নি।';
