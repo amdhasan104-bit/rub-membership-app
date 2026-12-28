@@ -30,4 +30,4 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Deploy Firestore security rules
-        run: firebase deploy --only firestore:rules --project reporter-s-unity-baghaichhari
+        run: firebase deploy --only firestore:rules,storage --project reporter-s-unity-baghaichhari
