@@ -1859,26 +1859,32 @@ async function loadPublicCommittee() {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .filter(m => m.active === true)
       .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
-    const groups = [
-      { key: 'executive', title: 'নির্বাহী কমিটি' },
-      { key: 'advisory', title: 'উপদেষ্টা কমিটি' }
-    ];
-    $('publicCommitteeList').innerHTML = groups.map(group => {
-      const rows = items.filter(m => m.committeeType === group.key);
-      return rows.length ? `
-        <div class="formsection">
-          <h3>${group.title}</h3>
-          ${rows.map(m => `
-            <div class="profilebox">
-              <b>${safe(m.name)}</b>
-              <p>${safe(m.position)}</p>
-              ${m.mediaName ? `<p>গণমাধ্যম: ${safe(m.mediaName)}</p>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      ` : '';
-    }).join('') || '<p class="empty">কমিটির তথ্য এখনো প্রকাশ করা হয়নি।</p>';
+    const executive = items.filter(m => m.committeeType === 'executive');
+    const advisory = items.filter(m => m.committeeType === 'advisory');
+    const roleText = m => String(m.position || '').replace(/\\s/g, '');
+    const rowOne = executive.filter(m => /সভাপতি|সাধারণসম্পাদক/.test(roleText(m)));
+    const rowTwo = executive.filter(m => /সাংগঠনিকসম্পাদক|অর্থসম্পাদক|দফতরসম্পাদক|দপ্তরসম্পাদক/.test(roleText(m)));
+    const rowFour = executive.filter(m => /সহযোগীসদস্য/.test(roleText(m)));
+    const rowThree = executive.filter(m => !rowOne.includes(m) && !rowTwo.includes(m) && !rowFour.includes(m));
+    const renderCards = members => members.map(m => `
+      <article class="committee-card">
+        ${m.committeePhoto ? '<img class="committee-member-photo" src="' + safe(m.committeePhoto) + '" alt="' + safe(m.name) + ' এর ছবি">' : '<div class="committee-member-photo placeholder">ছবি</div>'}
+        <div><b>${safe(m.name)}</b><p class="committee-position">${safe(m.position)}</p>
+        ${m.mediaName ? '<p>গণমাধ্যম: ' + safe(m.mediaName) + '</p>' : ''}</div>
+      </article>`).join('');
+    const renderRow = (title, members, cls) => members.length ? `
+      <section class="committee-row-section"><h4>${title}</h4><div class="committee-row ${cls}">${renderCards(members)}</div></section>` : '';
+    const executiveHtml = executive.length ? `
+      <div class="committee-group"><h3>কার্যনির্বাহী কমিটি</h3>
+        ${renderRow('সভাপতি ও সাধারণ সম্পাদক', rowOne, 'committee-row-two')}
+        ${renderRow('সাংগঠনিক সম্পাদক, অর্থ সম্পাদক ও দফতর সম্পাদক', rowTwo, 'committee-row-three')}
+        ${renderRow('কার্যনির্বাহী সদস্য', rowThree, 'committee-row-members')}
+        ${renderRow('সহযোগী সদস্য', rowFour, 'committee-row-members')}
+      </div>` : '';
+    const advisoryHtml = advisory.length ? `<div class="committee-group"><h3>উপদেষ্টা কমিটি</h3><div class="committee-row committee-row-members">${renderCards(advisory)}</div></div>` : '';
+    $('publicCommitteeList').innerHTML = executiveHtml + advisoryHtml || '<p class="empty">কমিটির তথ্য এখনো প্রকাশ করা হয়নি।</p>';
   } catch (e) {
+    console.error('Public committee could not be loaded:', e);
     $('publicCommitteeList').textContent = 'কমিটির তথ্য লোড করা যায়নি।';
   }
 }
@@ -1890,7 +1896,8 @@ function renderCommitteeManagement() {
       .map(m => `
         <div class="profilebox">
           <b>${safe(m.name)}</b>
-          <p>${m.committeeType === 'advisory' ? 'উপদেষ্টা কমিটি' : 'নির্বাহী কমিটি'} · ${safe(m.position)}</p>
+          <p>${m.committeeType === 'advisory' ? 'উপদেষ্টা কমিটি' : 'কার্যনির্বাহী কমিটি'} · ${safe(m.position)}</p>
+          ${m.committeePhoto ? '<img class="committee-admin-thumb" src="' + safe(m.committeePhoto) + '" alt="কমিটির সদস্যের ছবি">' : ''}
           <p>গণমাধ্যম: ${safe(m.mediaName || 'উল্লেখ নেই')} · মোবাইল: ${safe(committeeContacts[m.id] || 'উল্লেখ নেই')}</p>
           <p>অবস্থা: ${m.active ? 'প্রকাশিত' : 'নিষ্ক্রিয়'} · ক্রম: ${Number(m.sortOrder || 0)}</p>
           <button class="secondary" type="button" data-committee-edit="${safe(m.id)}">সম্পাদনা</button>
@@ -1906,6 +1913,17 @@ function renderCommitteeManagement() {
     button.onclick = () => toggleCommitteeMember(button.dataset.committeeToggle);
   });
   $('saveCommittee').onclick = saveCommitteeMember;
+  $('committeePhotoFile').onchange = () => {
+    const file = $('committeePhotoFile').files?.[0], preview = $('committeePhotoPreview');
+    if (!file) { preview.hidden = true; preview.innerHTML = ''; return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      $('committeePhotoFile').value = ''; preview.hidden = true; preview.innerHTML = '';
+      return message('ছবি JPG/PNG/WEBP হতে হবে এবং ২ MB-এর বেশি নয়।', true);
+    }
+    const reader = new FileReader();
+    reader.onload = () => { preview.hidden = false; preview.innerHTML = '<img class="committee-member-photo" src="' + safe(reader.result) + '" alt="ছবির প্রিভিউ">'; };
+    reader.readAsDataURL(file);
+  };
   $('cancelCommitteeEdit').onclick = resetCommitteeForm;
 }
 
@@ -1919,6 +1937,9 @@ function editCommitteeMember(id) {
   $('committeeMedia').value = member.mediaName || '';
   $('committeePhone').value = committeeContacts[id] || '';
   $('committeeSortOrder').value = Number(member.sortOrder || 0);
+  $('committeePhotoFile').value = '';
+  $('committeePhotoPreview').hidden = !member.committeePhoto;
+  $('committeePhotoPreview').innerHTML = member.committeePhoto ? '<img class="committee-member-photo" src="' + safe(member.committeePhoto) + '" alt="বর্তমান কমিটির ছবি">' : '';
   $('saveCommittee').textContent = 'পরিবর্তন সংরক্ষণ';
   $('cancelCommitteeEdit').hidden = false;
   $('committeeName').focus();
@@ -1932,12 +1953,17 @@ function resetCommitteeForm() {
   $('committeeMedia').value = '';
   $('committeePhone').value = '';
   $('committeeSortOrder').value = '0';
+  $('committeePhotoFile').value = '';
+  $('committeePhotoPreview').hidden = true;
+  $('committeePhotoPreview').innerHTML = '';
   $('saveCommittee').textContent = 'কমিটির তথ্য সংরক্ষণ';
   $('cancelCommitteeEdit').hidden = true;
 }
 
 async function saveCommitteeMember() {
   const id = $('committeeEditId').value;
+  const photoFile = $('committeePhotoFile').files?.[0];
+  if (photoFile && (!['image/jpeg','image/png','image/webp'].includes(photoFile.type) || photoFile.size > 2 * 1024 * 1024)) return message('ছবি JPG/PNG/WEBP হতে হবে এবং ২ MB-এর বেশি নয়।', true);
   const name = $('committeeName').value.trim();
   const position = $('committeePosition').value.trim();
   const committeeType = $('committeeType').value;
@@ -1956,9 +1982,11 @@ async function saveCommitteeMember() {
     const batch = writeBatch(db);
     const now = serverTimestamp();
     const userId = auth.currentUser.uid;
+    const oldMember = id ? committeeMembers.find(m => m.id === id) : null;
+    const committeePhoto = photoFile ? await compressHomepagePhoto(photoFile) : (oldMember?.committeePhoto || '');
     if (id) {
       batch.update(doc(db, 'committeeMembers', id), {
-        committeeType, name, position, mediaName, sortOrder,
+        committeeType, name, position, mediaName, sortOrder, committeePhoto,
         updatedAt: now, updatedBy: userId
       });
       if (Object.prototype.hasOwnProperty.call(committeeContacts, id)) {
@@ -1973,7 +2001,7 @@ async function saveCommitteeMember() {
     } else {
       const memberRef = doc(collection(db, 'committeeMembers'));
       batch.set(memberRef, {
-        committeeType, name, position, mediaName, sortOrder,
+        committeeType, name, position, mediaName, sortOrder, committeePhoto,
         active: true, createdAt: now, createdBy: userId
       });
       batch.set(doc(db, 'committeeContacts', memberRef.id), {
