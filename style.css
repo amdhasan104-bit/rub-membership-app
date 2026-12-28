@@ -571,3 +571,28 @@ button.danger:hover {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Member ID portrait display and print. */
+.id-card-photo {
+  display: block;
+  width: 112px;
+  height: 136px;
+  margin: 10px auto;
+  object-fit: cover;
+  border: 2px solid #087f78;
+  border-radius: 8px;
+}
+.id-card-photo-placeholder {
+  width: 112px;
+  height: 136px;
+  margin: 10px auto;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #087f78;
+  color: #567;
+  background: #eef8f5;
+}
+.id-card-photo-preview { margin: 8px 0; }
+@media print {
+  .id-card-photo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
