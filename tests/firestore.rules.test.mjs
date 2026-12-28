@@ -299,3 +299,28 @@ test('pending ID card requests cannot be submitted by unapproved members', async
     correctionReason: '', status: 'pending', createdAt: Timestamp.now()
   }));
 });
+
+test('homepage settings are public-readable and admin-managed only', async () => {
+  const adminDb = env.authenticatedContext('active-admin').firestore();
+  const memberDb = env.authenticatedContext('member-a').firestore();
+  const publicDb = env.unauthenticatedContext().firestore();
+  const settings = {
+    aboutText: 'সংগঠনের লক্ষ্য ও উদ্দেশ্য',
+    presidentName: 'সভাপতি',
+    presidentPhone: '01700000000',
+    presidentPhoto: 'data:image/jpeg;base64,ZmFrZQ==',
+    secretaryName: 'সাধারণ সম্পাদক',
+    secretaryPhone: '01800000000',
+    secretaryPhoto: '',
+    updatedAt: Timestamp.now(),
+    updatedBy: 'active-admin'
+  };
+  await assertSucceeds(setDoc(doc(adminDb, 'siteSettings', 'homepage'), settings));
+  await assertSucceeds(getDoc(doc(publicDb, 'siteSettings', 'homepage')));
+  await assertFails(setDoc(doc(memberDb, 'siteSettings', 'homepage'), settings));
+  await assertFails(setDoc(doc(adminDb, 'siteSettings', 'other'), settings));
+  await assertFails(setDoc(doc(adminDb, 'siteSettings', 'homepage'), {
+    ...settings, unexpectedPrivateField: 'blocked'
+  }));
+});
+

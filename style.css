@@ -596,3 +596,44 @@ button.danger:hover {
 @media print {
   .id-card-photo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+.portal-nav {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 10px 0 14px;
+  margin-bottom: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+}
+.portal-nav button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: #eaf4f2;
+  color: #075d59;
+  border: 1px solid #c9e0dc;
+}
+.portal-nav button:focus-visible { outline: 3px solid #d9bd68; outline-offset: 2px; }
+.about-copy { line-height: 1.8; white-space: pre-wrap; }
+.leader-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+.leader-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; overflow-wrap: anywhere; }
+.leader-card img { width: 112px; height: 132px; object-fit: cover; border-radius: 8px; margin: 0 auto 8px; }
+.leader-card h3 { margin: 4px 0; color: var(--green); }
+.leader-card p { margin: 6px 0 0; }
+#printReceipt, #printNotice { display: none; }
+@media (max-width: 520px) { .leader-grid { grid-template-columns: 1fr; } }
+@media print {
+  body * { visibility: hidden !important; }
+  #printReceipt, #printReceipt *, #printNotice, #printNotice *, #printCard, #printCard *, #printDocument, #printDocument * { visibility: visible !important; }
+   #printReceipt, #printNotice {
+    display: block !important; position: absolute !important; left: 12mm !important; top: 12mm !important;
+    width: 185mm !important; max-width: 185mm !important; padding: 12mm !important;
+    background: #fff !important; color: #000 !important; font-size: 12pt !important;
+  }
+  .receipt-signatures { display: flex; justify-content: space-between; margin-top: 28mm; }
+}

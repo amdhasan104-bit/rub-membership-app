@@ -822,9 +822,14 @@ async function renderMemberPayments(m) {
             — <b>${money(p.amount)}</b>
             <p>জমার তারিখ: ${safe(p.paymentDate || '')}</p>
             <p>রসিদ নম্বর: ${safe(p.receiptNo || 'নেই')}</p>
+            <button type="button" class="secondary" data-print-payment="${safe(p.id)}">রসিদ প্রিন্ট / PDF</button>
           </div>
         `).join('')
       : '<p class="empty">এখনো কোনো টাকা জমা দেখানো হয়নি।</p>';
+    $('myPaymentHistory').querySelectorAll('[data-print-payment]').forEach(button => {
+      const payment = payments.find(p => p.id === button.dataset.printPayment);
+      button.onclick = () => payment && printPaymentReceipt(payment);
+    });
 
   } catch (e) {
     $('myFeeSummary').textContent = errorText(e);
@@ -835,24 +840,107 @@ async function renderMemberPayments(m) {
 async function renderMemberNotices() {
   try {
     const snap = await getDocs(collection(db, 'notices'));
-    const items = snap.docs.map(d => d.data())
+    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     $('myNotices').innerHTML = items.length
-      ? items.map(n => `
+      ? items.map((n, index) => `
         <div class="profilebox">
           <b>${safe(n.title)}</b>
           <p>${safe(n.body)}</p>
           <small>${safe(dateValue(n.createdAt))}</small>
+          <button type="button" class="secondary" data-print-notice="${index}">নোটিশ প্রিন্ট / PDF</button>
         </div>
       `).join('')
       : '<p class="empty">কোনো নোটিশ নেই।</p>';
+    $('myNotices').querySelectorAll('[data-print-notice]').forEach((button, index) => {
+      const item = items[index];
+      button.onclick = () => item && printNotice(item.title, item.body, dateValue(item.createdAt));
+    });
   } catch (e) {
     $('myNotices').textContent = 'নোটিশ লোড করা যায়নি। Rules আপডেট প্রয়োজন হতে পারে।';
   }
 }
 
 // Admin dashboard
+async function loadHomepageSettings() {
+  try {
+    const snap = await getDoc(doc(db, 'siteSettings', 'homepage'));
+    const data = snap.exists() ? snap.data() : {};
+    $('publicAboutText').textContent = data.aboutText || 'সংগঠনের অনুমোদিত লক্ষ্য ও উদ্দেশ্যের তথ্য এখনো প্রকাশ করা হয়নি।';
+    $('publicPresidentName').textContent = data.presidentName || 'তথ্য সংযোজন করা হয়নি';
+    $('publicPresidentPhone').textContent = data.presidentPhone ? 'মোবাইল: ' + data.presidentPhone : '';
+    $('publicSecretaryName').textContent = data.secretaryName || 'তথ্য সংযোজন করা হয়নি';
+    $('publicSecretaryPhone').textContent = data.secretaryPhone ? 'মোবাইল: ' + data.secretaryPhone : '';
+    [['presidentPhoto','publicPresidentPhoto'],['secretaryPhoto','publicSecretaryPhoto']].forEach(([key,id]) => {
+      const img = $(id); if (data[key]) { img.src = data[key]; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+    });
+    return data;
+  } catch (error) { $('publicAboutText').textContent = 'হোমপেজের তথ্য লোড করা যায়নি।'; return {}; }
+}
+
+async function compressHomepagePhoto(file) {
+  const source = await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('ছবি পড়া যায়নি।')); reader.readAsDataURL(file); });
+  const img = await new Promise((resolve,reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => reject(new Error('ছবি খোলা যায়নি।')); image.src = source; });
+  const canvas = document.createElement('canvas'); const scale = Math.min(320 / img.width, 380 / img.height, 1);
+  canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  for (const quality of [0.65,0.55,0.45,0.35]) { const data = canvas.toDataURL('image/jpeg', quality); if (data.length <= 180000) return data; }
+  throw new Error('ছবিটি আরও ছোট করে নির্বাচন করুন।');
+}
+
+async function renderHomepageSettings() {
+  const data = await loadHomepageSettings();
+  $('siteAboutText').value = data.aboutText || '';
+  $('sitePresidentName').value = data.presidentName || '';
+  $('sitePresidentPhone').value = data.presidentPhone || '';
+  $('siteSecretaryName').value = data.secretaryName || '';
+  $('siteSecretaryPhone').value = data.secretaryPhone || '';
+  $('saveHomepageSettings').onclick = saveHomepageSettings;
+}
+
+async function saveHomepageSettings() {
+  const pFile = $('sitePresidentPhotoFile').files?.[0], sFile = $('siteSecretaryPhotoFile').files?.[0];
+  const valid = f => !f || (['image/jpeg','image/png','image/webp'].includes(f.type) && f.size <= 2 * 1024 * 1024);
+  if (!valid(pFile) || !valid(sFile)) return message('ছবি JPG/PNG/WEBP হতে হবে এবং ২ MB-এর মধ্যে হতে হবে।', true);
+  try {
+    const oldSnap = await getDoc(doc(db, 'siteSettings', 'homepage')); const old = oldSnap.exists() ? oldSnap.data() : {};
+    const presidentPhoto = pFile ? await compressHomepagePhoto(pFile) : (old.presidentPhoto || '');
+    const secretaryPhoto = sFile ? await compressHomepagePhoto(sFile) : (old.secretaryPhoto || '');
+    await setDoc(doc(db, 'siteSettings', 'homepage'), {
+      aboutText: $('siteAboutText').value.trim(), presidentName: $('sitePresidentName').value.trim(),
+      presidentPhone: $('sitePresidentPhone').value.trim(), presidentPhoto,
+      secretaryName: $('siteSecretaryName').value.trim(), secretaryPhone: $('siteSecretaryPhone').value.trim(), secretaryPhoto,
+      updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid
+    });
+    await loadHomepageSettings(); $('homepageSettingsStatus').textContent = 'হোমপেজের তথ্য সংরক্ষিত ও প্রকাশিত হয়েছে।';
+    $('sitePresidentPhotoFile').value = ''; $('siteSecretaryPhotoFile').value = ''; message('হোমপেজের তথ্য প্রকাশ হয়েছে।');
+  } catch (error) { message(errorText(error), true); }
+}
+
+function printPortalDocument(title, html, id) {
+  document.getElementById(id)?.remove(); const section = document.createElement('section'); section.id = id;
+  section.innerHTML = '<h2>' + safe(title) + '</h2>' + html; document.body.appendChild(section);
+  const cleanup = () => { section.remove(); window.removeEventListener('afterprint', cleanup); };
+  window.addEventListener('afterprint', cleanup, { once: true }); window.print(); setTimeout(cleanup, 1500);
+}
+
+function printPaymentReceipt(p) {
+  printPortalDocument('টাকা জমার রসিদ', '<p><b>সংগঠন:</b> রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</p>' +
+    '<p><b>সদস্যের নাম:</b> ' + safe(p.memberName) + '</p><p><b>সদস্য নম্বর:</b> ' + safe(p.memberNo) + '</p>' +
+    '<p><b>জমার খাত:</b> ' + safe(monthName(Number(p.month))) + ' ' + safe(p.year) + ' মাসের চাঁদা</p>' +
+    '<p><b>জমার পরিমাণ:</b> ' + money(p.amount) + '</p><p><b>জমার তারিখ:</b> ' + safe(p.paymentDate || '') + '</p>' +
+    '<p><b>রসিদ নম্বর:</b> ' + safe(p.receiptNo || 'উল্লেখ নেই') + '</p><div class="receipt-signatures"><span>গ্রহণকারীর স্বাক্ষর</span><span>সদস্যের স্বাক্ষর</span></div>', 'printReceipt');
+}
+
+function printNotice(title, body, date) {
+  printPortalDocument(title, '<p>' + safe(body).replace(/\n/g, '<br>') + '</p><p>প্রকাশের তারিখ: ' + safe(date) + '</p>', 'printNotice');
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-scroll-target]'); if (!button) return;
+  $(button.dataset.scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 async function renderAdmin() {
   await loadAdminData();
   try {
@@ -864,6 +952,7 @@ async function renderAdmin() {
       'কমিটির সদস্য তালিকা লোড করা যায়নি। ' + errorText(error);
   }
   await loadPublicCommittee();
+  await renderHomepageSettings();
   renderAdminSummary();
   renderPending();
   await renderRenewalApplications();
@@ -1577,8 +1666,13 @@ async function loadPublishedNotices() {
         <b>${safe(d.data().title)}</b>
         <p>${safe(d.data().body)}</p>
         <small>${safe(dateValue(d.data().createdAt))}</small>
+        <button type="button" class="secondary" data-print-notice="${safe(d.id)}">নোটিশ প্রিন্ট / PDF</button>
       </div>
     `).join('');
+    snap.docs.forEach(d => {
+      const button = $('publishedNotices').querySelector('[data-print-notice="' + d.id + '"]');
+      if (button) button.onclick = () => printNotice(d.data().title, d.data().body, dateValue(d.data().createdAt));
+    });
   } catch (e) {
     $('publishedNotices').textContent = 'নোটিশ তালিকা লোড করা যায়নি।';
   }
@@ -1826,8 +1920,9 @@ function renderFinancialReports() {
   $('printReport').onclick = () => window.print();
 }
 
-// Load the public committee section without requiring a member login.
+// Load public homepage and committee sections without requiring login.
 loadPublicCommittee();
+loadHomepageSettings();
 
 // Authentication state
 onAuthStateChanged(auth, user => {

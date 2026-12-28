@@ -27,6 +27,8 @@
   <p>সদস্য ব্যবস্থাপনা, হিসাব ও প্রশাসনিক সেবা</p>
 </section>
 
+<section id="publicHomeSection" class="panel"><h2>আমাদের পরিচিতি ও লক্ষ্য-উদ্দেশ্য</h2><div id="publicAboutText" class="about-copy"><p class="empty">সংগঠনের অনুমোদিত লক্ষ্য ও উদ্দেশ্যের তথ্য এখনো প্রকাশ করা হয়নি।</p></div><div class="leader-grid"><article class="leader-card"><img id="publicPresidentPhoto" alt="সভাপতির ছবি" hidden><h3>সভাপতি</h3><b id="publicPresidentName">তথ্য সংযোজন করা হয়নি</b><p id="publicPresidentPhone"></p></article><article class="leader-card"><img id="publicSecretaryPhoto" alt="সাধারণ সম্পাদকের ছবি" hidden><h3>সাধারণ সম্পাদক</h3><b id="publicSecretaryName">তথ্য সংযোজন করা হয়নি</b><p id="publicSecretaryPhone"></p></article></div></section>
+
 <section id="publicCommitteeSection" class="panel">
   <h2>কমিটি</h2>
   <div id="publicCommitteeList"><p class="empty">কমিটির তথ্য লোড হচ্ছে...</p></div>
@@ -207,28 +209,32 @@
 
   <!-- MEMBER PROFILE -->
   <section id="memberArea" hidden>
-    <h3>আমার সদস্য প্রোফাইল</h3>
+    <nav class="portal-nav" aria-label="সদস্য নেভিগেশন"><button type="button" data-scroll-target="publicHomeSection">১. হোম</button><button type="button" data-scroll-target="publicCommitteeSection">২. কমিটি</button><button type="button" data-scroll-target="memberProfileSection">৩. সদস্য তালিকা</button><button type="button" data-scroll-target="memberApplicationSection">৪. আবেদন ফরম</button><button type="button" data-scroll-target="memberDuesSection">৫. পদ ও চাঁদা</button><button type="button" data-scroll-target="memberPaymentSection">৬. পেমেন্ট</button><button type="button" data-scroll-target="memberIdCardSection">৭. আইডি কার্ড</button><button type="button" data-scroll-target="memberNoticeSection">৮. নোটিশ বোর্ড</button></nav>
+    <h3 id="memberProfileSection">আমার সদস্য প্রোফাইল</h3>
     <div id="profile"></div>
 
-    <div class="formsection"><h3>সদস্যপদ নবায়ন ফরম</h3><div id="renewalFormArea"></div></div>
+    <div class="formsection" id="memberApplicationSection"><h3>সদস্যপদ নবায়ন ফরম</h3><div id="renewalFormArea"></div></div>
 
-    <h3>আমার মাসিক চাঁদা ও হিসাব</h3>
+    <h3 id="memberDuesSection">আমার মাসিক চাঁদা ও হিসাব</h3>
     <div id="myFeeSummary"></div>
 
-    <h3>মাসওয়ারী জমার বিবরণ</h3>
+    <h3 id="memberPaymentSection">মাসওয়ারী জমার বিবরণ</h3>
     <div id="myPaymentHistory"></div>
 
-    <h3>আমার ডিজিটাল আইডি কার্ড</h3>
+    <h3 id="memberIdCardSection">আমার ডিজিটাল আইডি কার্ড</h3>
     <div id="myIdCard"></div>
 
-    <h3>আমার নোটিশ</h3>
+    <h3 id="memberNoticeSection">আমার নোটিশ</h3>
     <div id="myNotices"></div>
   </section>
 
   <!-- ADMIN DASHBOARD -->
   <section id="adminArea" hidden>
     <h3>প্রশাসনিক ড্যাশবোর্ড</h3>
-    <div class="formsection">
+<nav class="portal-nav" aria-label="প্রশাসনিক নেভিগেশন"><button type="button" data-scroll-target="publicHomeSection">১. হোম</button><button type="button" data-scroll-target="adminCommitteeSection">২. কমিটি</button><button type="button" data-scroll-target="adminMemberListSection">৩. সদস্য তালিকা</button><button type="button" data-scroll-target="adminApplicationSection">৪. আবেদন ফরম</button><button type="button" data-scroll-target="adminPositionSection">৫. পদ ও চাঁদা</button><button type="button" data-scroll-target="adminPaymentSection">৬. পেমেন্ট</button><button type="button" data-scroll-target="adminIdCardSection">৭. আইডি কার্ড</button><button type="button" data-scroll-target="adminNoticeSection">৮. নোটিশ বোর্ড</button></nav>
+<div class="formsection" id="adminHomepageSettings"><h3>হোমপেজের পরিচিতি ও নেতৃত্বের তথ্য</h3><p class="hint">সংগঠনের অনুমোদিত লক্ষ্য-উদ্দেশ্য এবং সভাপতি/সাধারণ সম্পাদকের সঠিক নাম, মোবাইল ও ছবি এখানে দিন। প্রকাশিত তথ্য সবাই দেখতে পাবেন।</p><label>সংগঠনের লক্ষ্য ও উদ্দেশ্য<textarea id="siteAboutText" rows="8" maxlength="5000"></textarea></label><div class="grid"><label>সভাপতির নাম<input id="sitePresidentName" maxlength="100"></label><label>সভাপতির মোবাইল<input id="sitePresidentPhone" type="tel" maxlength="20"></label><label>সভাপতির ছবি<input id="sitePresidentPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>সাধারণ সম্পাদকের নাম<input id="siteSecretaryName" maxlength="100"></label><label>সাধারণ সম্পাদকের মোবাইল<input id="siteSecretaryPhone" type="tel" maxlength="20"></label><label>সাধারণ সম্পাদকের ছবি<input id="siteSecretaryPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"></label></div><p class="hint">JPG/PNG/WEBP ছবি সর্বোচ্চ ২ MB; সংরক্ষণের আগে সংকুচিত হবে। নতুন ছবি না দিলে আগের ছবি থাকবে।</p><button class="primary" id="saveHomepageSettings" type="button">হোমপেজের তথ্য সংরক্ষণ</button><div id="homepageSettingsStatus" class="hint"></div></div>
+
+    <div class="formsection" id="adminCommitteeSection">
       <h3>কমিটি ব্যবস্থাপনা</h3>
       <p class="hint">নির্বাহী ও উপদেষ্টা কমিটির সদস্য যোগ, সম্পাদনা, ক্রম পরিবর্তন এবং নিষ্ক্রিয় করা যাবে। মোবাইল নম্বর শুধু প্রশাসক দেখতে পারবেন।</p>
       <input id="committeeEditId" type="hidden">
@@ -261,24 +267,24 @@
     </div>
 
 
-    <div class="formsection">
+    <div class="formsection" id="adminSummarySection">
       <h3>সারসংক্ষেপ</h3>
       <div id="adminSummary"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminRenewalSection">
       <h3>সদস্য নবায়ন আবেদন ব্যবস্থাপনা</h3>
       <div id="renewalApplications"><p class="empty">নবায়ন আবেদন লোড হচ্ছে...</p></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminApplicationSection">
       <h3>আবেদন ব্যবস্থাপনা</h3>
       <div id="pendingList">
         <p class="empty">আবেদন লোড হচ্ছে...</p>
       </div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminMemberListSection">
       <h3>সদস্য তালিকা</h3>
       <label>সদস্য খুঁজুন
         <input id="memberSearch" type="search" placeholder="নাম বা সদস্য নম্বর লিখুন">
@@ -305,51 +311,51 @@
       </div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminTrashSection">
       <h3>ট্র্যাশ / মুছে ফেলা আবেদন ও সদস্য</h3>
       <p class="hint">এখানে পাঠানো রেকর্ড ৩০ দিন পর্যন্ত ফিরিয়ে আনা যাবে। সদস্যের পেমেন্ট ও হিসাবের রেকর্ড আলাদা থাকবে। ৩০ দিন পূর্ণ হলে স্বয়ংক্রিয় স্থায়ী মুছে ফেলার ব্যবস্থা এখনো সক্রিয় নয়।</p>
       <div id="trashManagement"><p class="empty">ট্র্যাশ লোড হচ্ছে...</p></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminPositionSection">
       <h3>পদ ও চাঁদা নির্ধারণ</h3>
       <p class="hint">এডমিন পদ তৈরি ও পরিবর্তন করতে পারবেন এবং প্রত্যেক পদের জন্য মাসিক চাঁদা নির্ধারণ করতে পারবেন।</p>
       <div id="positionSettings"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminIndividualFeeSection">
       <h3>সদস্যভিত্তিক চাঁদা</h3>
       <p class="hint">প্রত্যেক সদস্যের জন্য আলাদাভাবে মাসিক চাঁদা নির্ধারণ করা যাবে।</p>
       <div id="individualFeeSettings"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminPaymentSection">
       <h3>মাসিক টাকা জমা</h3>
       <div id="paymentManagement"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminDueSection">
       <h3>বকেয়া হিসাব ও নোটিশ</h3>
       <div id="dueManagement"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminMemberChangeSection">
       <h3>সদস্যের পদ ও ক্যাটাগরি পরিবর্তন</h3>
       <p class="hint">বোর্ড মিটিংয়ের সিদ্ধান্ত অনুযায়ী পরিবর্তন করতে হবে। সিদ্ধান্তের রেফারেন্স ও পরিবর্তনের ইতিহাস সংরক্ষিত থাকবে।</p>
       <div id="memberChangeManagement"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminIdCardSection">
       <h3>আইডি কার্ড ব্যবস্থাপনা</h3>
       <div id="idCardManagement"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminNoticeSection">
       <h3>নোটিশ প্রকাশ</h3>
       <div id="noticeManagement"></div>
     </div>
 
-    <div class="formsection">
+    <div class="formsection" id="adminFinancialSection">
       <h3>আর্থিক রিপোর্ট</h3>
       <div id="financialReports"></div>
     </div>
