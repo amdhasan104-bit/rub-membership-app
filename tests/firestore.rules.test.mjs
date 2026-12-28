@@ -268,7 +268,7 @@ test('ID card requests are member-owned, validated, admin-reviewed, and immutabl
   const request = {
     uid: 'member-a', memberName: 'Test Member', memberNo: 'RUB-001',
     phone: '01700000000', nidNumber: '1234567890', mediaName: 'Test News',
-    photoPath: 'id-card-photos/member-a/request-a', requestType: 'new', correctionReason: '', status: 'pending',
+    photoData: 'data:image/jpeg;base64,ZmFrZQ==', requestType: 'new', correctionReason: '', status: 'pending',
     createdAt: Timestamp.now()
   };
   await assertSucceeds(setDoc(doc(memberDb, 'idCardRequests', 'request-a'), request));
@@ -295,7 +295,7 @@ test('pending ID card requests cannot be submitted by unapproved members', async
   const pendingDb = env.authenticatedContext('member-b').firestore();
   await assertFails(setDoc(doc(pendingDb, 'idCardRequests', 'pending-member'), {
     uid: 'member-b', memberName: 'Pending Member', memberNo: 'RUB-002',
-    phone: '01700000002', mediaName: 'Test News', photoPath: 'id-card-photos/member-b/pending-member', requestType: 'new',
+    phone: '01700000002', mediaName: 'Test News', photoData: 'data:image/jpeg;base64,ZmFrZQ==', requestType: 'new',
     correctionReason: '', status: 'pending', createdAt: Timestamp.now()
   }));
 });
