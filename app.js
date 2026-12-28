@@ -946,16 +946,18 @@ async function saveHomepageSettings() {
       secretaryName: $('siteSecretaryName').value.trim(), secretaryPhone: $('siteSecretaryPhone').value.trim(), secretaryPhoto,
       updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid
     });
-    await loadHomepageSettings();
-    $('siteAboutText').value = '';
-    $('sitePresidentName').value = '';
-    $('sitePresidentPhone').value = '';
-    $('siteSecretaryName').value = '';
-    $('siteSecretaryPhone').value = '';
+    // Clear the admin editor immediately after Firestore confirms the save.
+    const editor = ['siteAboutText','sitePresidentName','sitePresidentPhone','siteSecretaryName','siteSecretaryPhone'];
+    editor.forEach(id => { const field = $(id); if (field) field.value = ''; });
     $('sitePresidentPhotoFile').value = '';
     $('siteSecretaryPhotoFile').value = '';
-    $('homepageSettingsStatus').textContent = 'তথ্য সংরক্ষিত ও প্রকাশিত হয়েছে; ইনপুট ফরম খালি করা হয়েছে।';
-    message('হোমপেজের তথ্য প্রকাশ হয়েছে এবং ইনপুট ফরম খালি করা হয়েছে।');
+    $('homepageSettingsStatus').textContent = 'তথ্য সফলভাবে সংরক্ষিত হয়েছে; সব ইনপুট ঘর খালি করা হয়েছে।';
+    await loadHomepageSettings();
+    // Keep the editor blank: loadHomepageSettings updates only the public homepage.
+    editor.forEach(id => { const field = $(id); if (field) field.value = ''; });
+    $('sitePresidentPhotoFile').value = '';
+    $('siteSecretaryPhotoFile').value = '';
+    message('হোমপেজের তথ্য সংরক্ষিত হয়েছে এবং ইনপুট ঘর খালি করা হয়েছে।');
   } catch (error) { message(errorText(error), true); }
 }
 
