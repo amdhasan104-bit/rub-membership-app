@@ -223,6 +223,7 @@ test('committee details are public while committee contact numbers remain admin-
     name: 'Test President',
     position: 'সভাপতি',
     mediaName: 'Test News',
+    committeePhoto: 'data:image/jpeg;base64,AA==',
     sortOrder: 0,
     active: true,
     createdAt: Timestamp.now(),
@@ -232,7 +233,9 @@ test('committee details are public while committee contact numbers remain admin-
   await assertSucceeds(setDoc(doc(adminDb, 'committeeMembers', 'committee-a'), committee));
   const publicRead = await assertSucceeds(getDoc(doc(publicDb, 'committeeMembers', 'committee-a')));
   assert.equal(publicRead.data().name, 'Test President');
+  assert.equal(publicRead.data().committeePhoto, 'data:image/jpeg;base64,AA==');
   assert.equal(Object.hasOwn(publicRead.data(), 'phone'), false);
+  await assertFails(updateDoc(doc(adminDb, 'committeeMembers', 'committee-a'), { committeePhoto: 'x'.repeat(180001) }));
   await assertFails(setDoc(doc(memberDb, 'committeeMembers', 'committee-b'), committee));
   await assertFails(deleteDoc(doc(adminDb, 'committeeMembers', 'committee-a')));
 
