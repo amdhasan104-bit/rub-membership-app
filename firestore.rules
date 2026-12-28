@@ -321,16 +321,52 @@ service cloud.firestore {
     match /notices/{noticeId} {
       allow read: if signedIn();
       allow create: if admin()
-        && request.resource.data.keys().hasOnly(['title', 'body', 'createdAt', 'createdBy'])
+        && request.resource.data.keys().hasOnly([
+          'title', 'body', 'createdAt', 'createdBy',
+          'attachmentName', 'attachmentSize', 'attachmentChunks'
+        ])
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 150
         && request.resource.data.body is string
-        && request.resource.data.body.size() > 0
         && request.resource.data.body.size() <= 10000
+        && (request.resource.data.body.size() > 0 || request.resource.data.get('attachmentChunks', 0) > 0)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid
+        && (
+          !('attachmentChunks' in request.resource.data)
+          || (
+            request.resource.data.attachmentName is string
+            && request.resource.data.attachmentName.size() > 0
+            && request.resource.data.attachmentName.size() <= 150
+            && request.resource.data.attachmentSize is int
+            && request.resource.data.attachmentSize > 0
+            && request.resource.data.attachmentSize <= 3145728
+            && request.resource.data.attachmentChunks is int
+            && request.resource.data.attachmentChunks > 0
+            && request.resource.data.attachmentChunks <= 8
+          )
+        );
+      // Published notices are immutable; publish a corrected notice instead.
+      allow update, delete: if false;
+    }
+
+    match /noticeFiles/{chunkId} {
+      allow read: if signedIn();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'noticeId', 'index', 'data', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.noticeId is string
+        && request.resource.data.noticeId.size() > 0
+        && request.resource.data.index is int
+        && request.resource.data.index >= 0
+        && request.resource.data.index <= 7
+        && request.resource.data.data is string
+        && request.resource.data.data.size() > 0
+        && request.resource.data.data.size() <= 600000
         && request.resource.data.createdAt is timestamp
         && request.resource.data.createdBy == request.auth.uid;
-      // Published notices are immutable; publish a corrected notice instead.
       allow update, delete: if false;
     }
 
