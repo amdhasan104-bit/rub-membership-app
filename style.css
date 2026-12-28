@@ -599,26 +599,58 @@ button.danger:hover {
 
 .portal-nav {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 7px;
-  overflow-x: auto;
   padding: 10px 0 14px;
   margin-bottom: 12px;
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 20;
   background: #fff;
 }
-.portal-nav button {
-  flex: 0 0 auto;
+.portal-nav button, .portal-nav summary {
   min-height: 38px;
-  padding: 8px 11px;
+  padding: 9px 11px;
   font-size: 12px;
   white-space: nowrap;
   background: #eaf4f2;
   color: #075d59;
   border: 1px solid #c9e0dc;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
 }
-.portal-nav button:focus-visible { outline: 3px solid #d9bd68; outline-offset: 2px; }
+.portal-nav summary::-webkit-details-marker { display: none; }
+.portal-nav summary::after { content: " ▾"; font-size: 11px; }
+.portal-nav .nav-dropdown { position: relative; }
+.portal-nav .nav-dropdown[open] > summary { background: #dcefeb; border-color: #087f78; }
+.portal-nav .nav-submenu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  min-width: 180px;
+  display: grid;
+  gap: 4px;
+  padding: 7px;
+  background: #fff;
+  border: 1px solid #c9e0dc;
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(0,0,0,.14);
+  z-index: 30;
+}
+.portal-nav .nav-submenu button {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  background: #fff;
+}
+.portal-nav .nav-submenu button:hover { background: #eef8f5; }
+.portal-nav button:focus-visible, .portal-nav summary:focus-visible { outline: 3px solid #d9bd68; outline-offset: 2px; }
+@media (max-width: 520px) {
+  .portal-nav { gap: 6px; }
+  .portal-nav summary, .portal-nav > button { font-size: 11px; padding: 8px; }
+}
 .about-copy { line-height: 1.8; white-space: pre-wrap; }
 .leader-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 16px; }
 .leader-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; overflow-wrap: anywhere; }
