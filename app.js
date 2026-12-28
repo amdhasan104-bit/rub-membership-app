@@ -2022,9 +2022,68 @@ function renderFinancialReports() {
       <p>চলতি মাসের লেনদেন: ${thisMonthPayments.length.toLocaleString('bn-BD')}টি</p>
     </div>
     <button class="secondary" id="printReport" type="button">রিপোর্ট প্রিন্ট করুন</button>
+    <button class="primary" id="downloadPortalBackup" type="button">সম্পূর্ণ ডেটা ব্যাকআপ ডাউনলোড</button>
+    <p class="hint">ব্যাকআপ ফাইলে সদস্যদের ব্যক্তিগত তথ্য ও আইডি/নোটিশের ছবি বা PDF থাকতে পারে। নিরাপদ স্থানে সংরক্ষণ করুন। এটি স্বয়ংক্রিয় Restore নয়।</p>
+    <div id="backupStatus" class="hint"></div>
   `;
 
   $('printReport').onclick = () => window.print();
+  $('downloadPortalBackup').onclick = exportPortalBackup;
+}
+
+async function exportPortalBackup() {
+  const status = $('backupStatus');
+  const button = $('downloadPortalBackup');
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) {
+      throw new Error('শুধু অনুমোদিত অ্যাডমিন ব্যাকআপ তৈরি করতে পারবেন।');
+    }
+    button.disabled = true;
+    status.textContent = 'ডেটা সংগ্রহ করে ব্যাকআপ তৈরি হচ্ছে...';
+    const names = [
+      'members', 'payments', 'duesSettings', 'memberHistory',
+      'idCardRequests', 'notices', 'noticeFiles', 'committeeMembers',
+      'committeeContacts', 'renewalApplications', 'memberDirectory',
+      'siteSettings', 'admins'
+    ];
+    const snapshots = await Promise.all(names.map(name => getDocs(collection(db, name))));
+    const collections = {};
+    snapshots.forEach((snapshot, index) => {
+      collections[names[index]] = snapshot.docs.map(item => ({
+        id: item.id,
+        data: item.data()
+      }));
+    });
+    const backup = {
+      metadata: {
+        projectId: firebaseConfig.projectId,
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        collectionCount: names.length,
+        documentCount: Object.values(collections).reduce((sum, rows) => sum + rows.length, 0),
+        restoreNote: 'JSON export only; restore must be implemented and tested separately.'
+      },
+      collections
+    };
+    const json = JSON.stringify(backup, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    anchor.href = url;
+    anchor.download = 'reporters-unity-baghaichhari-backup-' + stamp + '.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    status.textContent = 'ব্যাকআপ ফাইল তৈরি হয়েছে। মোট ' + backup.metadata.documentCount.toLocaleString('bn-BD') + 'টি ডকুমেন্ট।';
+    message('ডেটা ব্যাকআপ ডাউনলোড শুরু হয়েছে। ফাইলটি নিরাপদ স্থানে রাখুন।');
+  } catch (error) {
+    status.textContent = errorText(error);
+    message(errorText(error), true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // Load public homepage and committee sections without requiring login.
