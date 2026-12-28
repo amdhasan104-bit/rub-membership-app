@@ -8,15 +8,15 @@ initializeApp({ credential: cert(serviceAccount), projectId: 'reporter-s-unity-b
 const db = getFirestore();
 const now = Timestamp.now();
 
+const cutoff = Timestamp.fromMillis(now.toMillis() - 24 * 60 * 60 * 1000);
 const expired = await db.collection('members')
-  .where('restoreUntil', '<=', now)
+  .where('deletedAt', '<=', cutoff)
   .get();
 
 const candidates = expired.docs.filter(snapshot => {
   const data = snapshot.data();
   return data.deletedAt instanceof Timestamp &&
-    data.restoreUntil instanceof Timestamp &&
-    data.restoreUntil.toMillis() <= now.toMillis();
+    data.deletedAt.toMillis() <= cutoff.toMillis();
 });
 
 let removed = 0;
