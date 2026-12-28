@@ -458,3 +458,76 @@ button.danger:hover {
   #registerForm li { break-inside: avoid; }
   #registerForm .formsection { break-inside: auto; }
 }
+
+/* Dedicated two-page A4 print layout for the original paper-form structure. */
+#printDocument { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm 12mm; }
+  body * { visibility: hidden !important; }
+  #registerForm, #registerForm *,
+  #memberRenewalForm, #memberRenewalForm * { display: none !important; }
+  #printDocument, #printDocument * { visibility: visible !important; }
+  #printDocument {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    color: #000 !important;
+    background: #fff !important;
+    font-family: 'Noto Sans Bengali', sans-serif;
+    font-size: 8.2pt;
+    line-height: 1.35;
+  }
+  #printDocument .print-page {
+    display: block !important;
+    position: relative;
+    width: 100%;
+    min-height: 275mm;
+    page-break-after: always;
+    break-after: page;
+    padding-bottom: 9mm;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  #printDocument .print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  #printDocument .print-page-heading {
+    text-align: center;
+    border-bottom: 1px solid #333;
+    margin-bottom: 5mm;
+    padding-bottom: 2mm;
+  }
+  #printDocument .print-page-heading h2 { font-size: 14pt; margin: 0; color: #000; }
+  #printDocument .print-page-heading h3 { font-size: 11pt; margin: 2mm 0 0; color: #000; }
+  #printDocument h3, #printDocument h4 { color: #000 !important; margin: 3mm 0 1.5mm; }
+  #printDocument p { margin: 1.5mm 0; }
+  #printDocument label { display: block; margin: 1.5mm 0; font-size: 8pt; break-inside: avoid; }
+  #printDocument .grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 1mm 4mm; }
+  #printDocument input, #printDocument textarea, #printDocument select {
+    display: block;
+    width: 100%;
+    min-height: 6mm;
+    margin-top: 1mm;
+    padding: 1mm 1.5mm;
+    border: 1px solid #777;
+    border-radius: 0;
+    color: #000 !important;
+    background: #fff !important;
+    font: inherit;
+  }
+  #printDocument input[type="checkbox"], #printDocument input[type="radio"] {
+    display: inline-block;
+    width: auto;
+    min-height: 0;
+  }
+  #printDocument textarea { min-height: 10mm; }
+  #printDocument ol { padding-left: 6mm; margin: 1mm 0; }
+  #printDocument li { margin: 1mm 0; break-inside: avoid; }
+  #printDocument .formsection { margin: 2mm 0; padding: 2mm; border: 1px solid #888; border-radius: 0; background: #fff; }
+  #printDocument .print-office { margin-top: 3mm; padding: 2mm; border: 1px solid #333; break-inside: avoid; }
+  #printDocument .print-office-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  #printDocument .print-signatures { display: flex; justify-content: space-between; gap: 8mm; margin-top: 8mm; }
+  #printDocument .print-page-number { position: absolute; bottom: 0; right: 0; font-size: 7pt; }
+}
