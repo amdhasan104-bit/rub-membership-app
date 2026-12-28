@@ -783,3 +783,74 @@ button.danger:hover {
   #publicCommitteeSection .committee-card b { font-size: 10px; line-height: 1.35; }
   #publicCommitteeSection .committee-card p { font-size: 9px; line-height: 1.3; overflow-wrap: anywhere; }
 }
+
+
+/* Hard override for the public committee layout on cached/mobile browsers. */
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-section h4,
+#publicCommitteeSection #publicCommitteeList .committee-executive > h3,
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-section > h3 {
+  display: none !important;
+}
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-section {
+  display: block !important;
+  width: 100% !important;
+  margin: 14px auto !important;
+}
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row {
+  display: grid !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  gap: 10px !important;
+  margin: 0 auto !important;
+}
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-two {
+  grid-template-columns: repeat(2, minmax(0, 190px)) !important;
+  max-width: 400px !important;
+}
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-three {
+  grid-template-columns: repeat(3, minmax(0, 170px)) !important;
+  max-width: 540px !important;
+}
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-members {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  width: 100% !important;
+}
+#publicCommitteeSection #publicCommitteeList .committee-executive .committee-card {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+@media (max-width: 520px) {
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-row {
+    gap: 5px !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-row-members {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-member-photo {
+    width: 100% !important;
+    max-width: 68px !important;
+    height: 72px !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-card {
+    padding: 6px 2px !important;
+    gap: 4px !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-card b {
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    overflow-wrap: anywhere !important;
+  }
+  #publicCommitteeSection #publicCommitteeList .committee-executive .committee-card p {
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
