@@ -258,9 +258,29 @@ test('admins cannot promote themselves by writing admins documents', async () =>
   await assertFails(updateDoc(doc(adminDb, 'admins', 'active-admin'), { active: false }));
 });
 
-test('permanent deletion of member records is disabled, including for admins', async () => {
+test('only expired trashed member records and inactive directory copies can be purged', async () => {
   const adminDb = env.authenticatedContext('active-admin').firestore();
-  await assertFails(deleteDoc(doc(adminDb, 'members', 'member-a')));
+  const activeMemberRef = doc(adminDb, 'members', 'member-a');
+  await assertFails(deleteDoc(activeMemberRef));
+
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'members', 'expired-member'), {
+      uid: 'expired-member', status: 'approved',
+      deletedAt: Timestamp.fromMillis(Date.now() - 31 * 24 * 60 * 60 * 1000),
+      restoreUntil: Timestamp.fromMillis(Date.now() - 1000)
+    });
+    await setDoc(doc(db, 'memberDirectory', 'expired-member'), {
+      uid: 'expired-member', active: false
+    });
+    await setDoc(doc(db, 'memberDirectory', 'active-copy'), {
+      uid: 'active-copy', active: true
+    });
+  });
+
+  await assertSucceeds(deleteDoc(doc(adminDb, 'members', 'expired-member')));
+  await assertSucceeds(deleteDoc(doc(adminDb, 'memberDirectory', 'expired-member')));
+  await assertFails(deleteDoc(doc(adminDb, 'memberDirectory', 'active-copy')));
 });
 
 test('ID card requests are member-owned, validated, admin-reviewed, and immutable after review', async () => {
