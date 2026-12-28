@@ -975,7 +975,12 @@ document.addEventListener('click', event => {
 });
 async function renderAdmin() {
   await loadAdminData();
-  try { await syncMemberDirectory(); } catch (error) { console.error('Member directory sync failed:', error); }
+  try {
+    await syncMemberDirectory();
+    await purgeExpiredTrash();
+  } catch (error) {
+    console.error('Member directory sync or expired trash cleanup failed:', error);
+  }
   try {
     await loadCommitteeData();
     renderCommitteeManagement();
@@ -1228,6 +1233,47 @@ async function moveMemberToTrash(uid) {
     message('রেকর্ড ট্র্যাশে পাঠানো হয়েছে। ৩০ দিনের মধ্যে পুনরুদ্ধার করা যাবে।');
     await renderAdmin();
   } catch (e) { message(errorText(e), true); }
+}
+
+async function purgeExpiredTrash() {
+  const expired = trashedMembers.filter(m => {
+    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    return until && Number.isFinite(until.getTime()) && until.getTime() <= Date.now();
+  });
+  if (!expired.length) return;
+
+  let removed = 0;
+  for (let offset = 0; offset < expired.length; offset += 20) {
+    const batch = writeBatch(db);
+    const group = expired.slice(offset, offset + 20);
+    for (const member of group) {
+      batch.delete(doc(db, 'members', member.id));
+      const directoryRef = doc(db, 'memberDirectory', member.id);
+      const directorySnapshot = await getDoc(directoryRef);
+      if (directorySnapshot.exists() && directorySnapshot.data().active === false) {
+        batch.delete(directoryRef);
+      }
+      batch.set(doc(collection(db, 'memberHistory')), {
+        uid: member.id,
+        type: 'trash_purged',
+        memberName: member.fullName || '',
+        oldRole: member.roleName || '',
+        newRole: '',
+        oldCategory: member.category || '',
+        newCategory: '',
+        decisionDate: today(),
+        decisionReference: 'ট্র্যাশে পাঠানোর ৩০ দিনের পুনরুদ্ধার সময় শেষ; অ্যাডমিন ড্যাশবোর্ড খোলার সময় স্থায়ী অপসারণ',
+        changedBy: auth.currentUser.uid,
+        changedAt: serverTimestamp()
+      });
+    }
+    await batch.commit();
+    removed += group.length;
+  }
+  const removedIds = new Set(expired.map(m => m.id));
+  trashedMembers = trashedMembers.filter(m => !removedIds.has(m.id));
+  allMembers = allMembers.filter(m => !removedIds.has(m.id));
+  message('৩০ দিনের মেয়াদ শেষ হওয়ায় ' + removed.toLocaleString('bn-BD') + 'টি ট্র্যাশ সদস্য রেকর্ড স্থায়ীভাবে অপসারণ হয়েছে। পেমেন্ট ও সদস্য-ইতিহাস সংরক্ষিত আছে।');
 }
 
 function renderTrash() {
