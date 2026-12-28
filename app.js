@@ -1245,9 +1245,14 @@ async function moveMemberToTrash(uid) {
   } catch (e) { message(errorText(e), true); }
 }
 
+function trashExpiry(m) {
+  const deletedAt = m.deletedAt?.toDate ? m.deletedAt.toDate() : (m.deletedAt ? new Date(m.deletedAt) : null);
+  return deletedAt && Number.isFinite(deletedAt.getTime()) ? new Date(deletedAt.getTime() + 24 * 60 * 60 * 1000) : null;
+}
+
 async function purgeExpiredTrash() {
   const expired = trashedMembers.filter(m => {
-    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    const until = trashExpiry(m);
     return until && Number.isFinite(until.getTime()) && until.getTime() <= Date.now();
   });
   if (!expired.length) return;
@@ -1290,8 +1295,8 @@ function renderTrash() {
   const root = $('trashManagement');
   if (!root) return;
   root.innerHTML = trashedMembers.length ? trashedMembers.map(m => {
-    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
-    const expired = until && until.getTime() < Date.now();
+    const until = trashExpiry(m);
+    const expired = until && until.getTime() <= Date.now();
     return `<div class="profilebox">
       <b>${safe(m.fullName || 'নাম নেই')}</b>
       <p>ইমেইল: ${safe(m.email || '')} · মোবাইল: ${safe(m.phone || '')}</p>
@@ -1308,8 +1313,8 @@ async function restoreMember(uid) {
     if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
     const m = trashedMembers.find(x => x.id === uid);
     if (!m) throw new Error('ট্র্যাশ রেকর্ড পাওয়া যায়নি।');
-    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
-    if (until && until.getTime() < Date.now()) throw new Error('পুনরুদ্ধারের ২৪ ঘণ্টার সময় শেষ হয়েছে।');
+    const until = trashExpiry(m);
+    if (!until || until.getTime() <= Date.now()) throw new Error('পুনরুদ্ধারের ২৪ ঘণ্টার সময় শেষ হয়েছে।');
     if (!confirm('“' + (m.fullName || 'এই রেকর্ড') + '” পুনরুদ্ধার করবেন?')) return;
     await updateDoc(doc(db, 'members', uid), { deletedAt: null, deletedBy: null, restoreUntil: null, deletedFromStatus: null });
     message('রেকর্ড পুনরুদ্ধার হয়েছে।');
