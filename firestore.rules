@@ -99,7 +99,7 @@ service cloud.firestore {
         && request.resource.data.get('restoreUntil', null) == null
         && request.resource.data.get('deletedFromStatus', null) == null
         && resource.data.restoreUntil is timestamp
-        && request.time <= resource.data.restoreUntil;
+        && resource.data.deletedAt >= request.time - duration.value(1, 'd');
     }
 
     function validAdminMemberEdit() {
@@ -197,7 +197,7 @@ service cloud.firestore {
       allow delete: if admin()
         && resource.data.get('deletedAt', null) is timestamp
         && resource.data.get('restoreUntil', null) is timestamp
-        && resource.data.restoreUntil <= request.time;
+        && (resource.data.restoreUntil <= request.time || resource.data.deletedAt <= request.time - duration.value(1, 'd'));
     }
 
     match /payments/{paymentId} {
