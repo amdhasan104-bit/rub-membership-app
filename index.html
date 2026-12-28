@@ -21,6 +21,108 @@
 </header>
 
 <main>
+<!-- LOGIN AND REGISTRATION -->
+<section id="auth" class="panel">
+  <div class="tabs">
+    <button type="button" id="loginTab" class="active">লগইন</button>
+    <button type="button" id="registerTab">নতুন সদস্য আবেদন</button>
+  </div>
+
+  <form id="loginForm">
+    <h3>সদস্য / এডমিন লগইন</h3>
+    <label>ইমেইল
+      <input id="loginEmail" type="email" required autocomplete="username">
+    </label>
+    <label>পাসওয়ার্ড
+      <input id="loginPassword" type="password" required autocomplete="current-password">
+    </label>
+    <button class="primary" type="submit">লগইন করুন</button>
+  </form>
+
+  <form id="registerForm" hidden>
+    <h3>নতুন সদস্য আবেদন ফরম</h3>
+
+    <div class="grid">
+      <label>পূর্ণ নাম *
+        <input id="fullName" required maxlength="100">
+      </label>
+      <label>পূর্ণ নাম (ইংরেজিতে)
+        <input id="englishName" maxlength="120">
+      </label>
+      <label>পিতা/স্বামীর নাম
+        <input id="guardianName" maxlength="100">
+      </label>
+      <label>মাতার নাম
+        <input id="motherName" maxlength="120">
+      </label>
+      <label>জাতীয় পরিচয়পত্র নম্বর
+        <input id="nidNumber" maxlength="30">
+      </label>
+      <label>মোবাইল নম্বর *
+        <input id="phone" type="tel" required maxlength="20">
+      </label>
+      <label>ইমেইল *
+        <input id="email" type="email" required autocomplete="email">
+      </label>
+      <label>বর্তমান ঠিকানা *
+        <textarea id="presentAddress" required rows="2"></textarea>
+      </label>
+      <label>স্থায়ী ঠিকানা
+        <textarea id="permanentAddress" rows="2"></textarea>
+      </label>
+      <label>জন্ম তারিখ *
+        <input id="birthDate" type="date" required>
+      </label>
+      <label>গণমাধ্যমের নাম *
+        <input id="mediaName" required maxlength="150">
+      </label>
+      <label>গণমাধ্যমে পদবি
+        <input id="mediaDesignation" maxlength="100" placeholder="যেমন: উপজেলা প্রতিনিধি">
+      </label>
+      <label>পেশা
+        <input id="profession" maxlength="120">
+      </label>
+      <label>প্রতিষ্ঠানের নাম
+        <input id="workplace" maxlength="120">
+      </label>
+      <label>সাংবাদিকতার অভিজ্ঞতা (বছর)
+        <input id="experienceYears" type="number" min="0" max="80">
+      </label>
+      <label>আবেদিত সদস্য ক্যাটাগরি *
+        <select id="category" required>
+          <option value="">নির্বাচন করুন</option>
+          <option value="lifetime">আজীবন সদস্য</option>
+          <option value="permanent">স্থায়ী সদস্য</option>
+          <option value="associate">সহযোগী সদস্য</option>
+        </select>
+      </label>
+      <label>পূর্বে কোনো সাংবাদিক সংগঠনের সঙ্গে যুক্ত ছিলেন? *
+        <select id="previousOrgStatus" required>
+          <option value="">নির্বাচন করুন</option>
+          <option value="yes">হ্যাঁ</option>
+          <option value="no">না</option>
+        </select>
+      </label>
+      <label>পূর্বের সংগঠনের নাম ও পদবি
+        <textarea id="previousOrgDetails" rows="2" maxlength="500"></textarea>
+      </label>
+    </div>
+
+    <section class="formsection">
+      <h3>৪. সদস্যপদের শর্তাবলি</h3>
+      <ol>
+        <li>আমি বাঘাইছড়ি রিপোর্টার্স ইউনিটির গঠনতন্ত্র, বিধি-বিধান, নীতিমালা এবং কার্যনির্বাহী কমিটির সকল বৈধ সিদ্ধান্ত নিঃশর্তভাবে মেনে চলতে বাধ্য থাকব।</li>
+        <li>সংগঠনের ভাবমূর্তি, শৃঙ্খলা ও ঐক্য পরিপন্থী কোনো কার্যকলাপে জড়িত থাকলে কার্যনির্বাহী কমিটি তদন্ত সাপেক্ষে আমার সদস্যপদ স্থগিত/বাতিল করতে পারবে—এ বিষয়ে আমি পূর্ণানুমতি প্রদান করছি।</li>
+        <li>সদস্যপদ বাতিল/স্থগিত সংক্রান্ত সিদ্ধান্ত গঠনতন্ত্র অনুযায়ী চূড়ান্ত বলে গণ্য হবে; তবে গঠনতন্ত্রে নির্ধারিত আপিল প্রক্রিয়া ব্যতীত অন্য কোনো পন্থায় তা চ্যালেঞ্জ করা যাবে না।</li>
+        <li>আমি যে সকল তথ্য প্রদান করেছি তা সম্পূর্ণ সত্য; মিথ্যা বা বিভ্রান্তিকর তথ্য প্রমাণিত হলে আমার সদস্যপদ তাৎক্ষণিক বাতিলযোগ্য হবে।</li>
+        <li>সংগঠনের অভ্যন্তরীণ বিষয়, নথিপত্র বা সিদ্ধান্ত অনুমতি ছাড়া বাইরে প্রকাশ করা শাস্তিযোগ্য অপরাধ হিসেবে গণ্য হবে।</li>
+        <li>আমি কোনো রাজনৈতিক, ব্যক্তিগত বা আর্থিক স্বার্থে সংগঠনের নাম বা প্ল্যাটফর্ম ব্যবহার করব না।</li>
+        <li>সংগঠনের নির্ধারিত চাঁদা/ফি যথাসময়ে পরিশোধ করতে বাধ্য থাকব।</li>
+        <li>প্রয়োজনে সংগঠন আমার প্রদত্ত তথ্য যাচাই করতে পারবে এবং সংশ্লিষ্ট কর্তৃপক্ষের সাথে যোগাযোগ করতে পারবে—এ বিষয়ে আমি সম্মতি প্রদান করছি।</li>
+      </ol>
+    </section>
+<div id="notice" class="notice" hidden></div>
+
 <section class="hero">
   <div class="seal">RUB<br><small>ESTD. 2026</small></div>
   <h1>সদস্য পোর্টাল</h1>
@@ -117,8 +219,8 @@
     <section class="formsection">
       <h3>৪. সদস্যপদের শর্তাবলি</h3>
       <ol>
-        <li>আমি বাঘাইছড়ি রিপোর্টার্স ইউনিটির গঠনতন্ত্র, বিধি-বিধান, নীতিমালা এবং নির্বাহী কমিটির সকল বৈধ সিদ্ধান্ত নিঃশর্তভাবে মেনে চলতে বাধ্য থাকব।</li>
-        <li>সংগঠনের ভাবমূর্তি, শৃঙ্খলা ও ঐক্য পরিপন্থী কোনো কার্যকলাপে জড়িত থাকলে নির্বাহী কমিটি তদন্ত সাপেক্ষে আমার সদস্যপদ স্থগিত/বাতিল করতে পারবে—এ বিষয়ে আমি পূর্ণানুমতি প্রদান করছি।</li>
+        <li>আমি বাঘাইছড়ি রিপোর্টার্স ইউনিটির গঠনতন্ত্র, বিধি-বিধান, নীতিমালা এবং কার্যনির্বাহী কমিটির সকল বৈধ সিদ্ধান্ত নিঃশর্তভাবে মেনে চলতে বাধ্য থাকব।</li>
+        <li>সংগঠনের ভাবমূর্তি, শৃঙ্খলা ও ঐক্য পরিপন্থী কোনো কার্যকলাপে জড়িত থাকলে কার্যনির্বাহী কমিটি তদন্ত সাপেক্ষে আমার সদস্যপদ স্থগিত/বাতিল করতে পারবে—এ বিষয়ে আমি পূর্ণানুমতি প্রদান করছি।</li>
         <li>সদস্যপদ বাতিল/স্থগিত সংক্রান্ত সিদ্ধান্ত গঠনতন্ত্র অনুযায়ী চূড়ান্ত বলে গণ্য হবে; তবে গঠনতন্ত্রে নির্ধারিত আপিল প্রক্রিয়া ব্যতীত অন্য কোনো পন্থায় তা চ্যালেঞ্জ করা যাবে না।</li>
         <li>আমি যে সকল তথ্য প্রদান করেছি তা সম্পূর্ণ সত্য; মিথ্যা বা বিভ্রান্তিকর তথ্য প্রমাণিত হলে আমার সদস্যপদ তাৎক্ষণিক বাতিলযোগ্য হবে।</li>
         <li>সংগঠনের অভ্যন্তরীণ বিষয়, নথিপত্র বা সিদ্ধান্ত অনুমতি ছাড়া বাইরে প্রকাশ করা শাস্তিযোগ্য অপরাধ হিসেবে গণ্য হবে।</li>
@@ -209,7 +311,7 @@
   <section id="memberArea" hidden>
     <nav class="portal-nav" aria-label="সদস্য নেভিগেশন">
 <button type="button" class="nav-home" data-scroll-target="publicHomeSection">১. হোম</button>
-<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="publicCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="publicCommitteeSection">কার্যনির্বাহী কমিটি</button></div></details>
+<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="publicCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="publicCommitteeSection">কার্যকার্যনির্বাহী কমিটি</button></div></details>
 <details class="nav-dropdown"><summary>৩. সদস্য তালিকা</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberDirectorySection">আজীবন সদস্য</button><button type="button" data-scroll-target="memberDirectorySection">স্থায়ী সদস্য</button><button type="button" data-scroll-target="memberDirectorySection">সহযোগী সদস্য</button></div></details>
 <details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberApplicationSection">সদস্যপদ নবায়ন</button><button type="button" data-scroll-target="memberApplicationSection">নবায়ন আবেদন</button></div></details>
 <details class="nav-dropdown"><summary>৫. পদ ও চাঁদা</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberDuesSection">আমার সাংগঠনিক পদ</button><button type="button" data-scroll-target="memberDuesSection">মাসিক চাঁদার হিসাব</button></div></details>
@@ -241,7 +343,7 @@
     <h3>প্রশাসনিক ড্যাশবোর্ড</h3>
 <nav class="portal-nav" aria-label="প্রশাসনিক নেভিগেশন">
 <button type="button" class="nav-home" data-scroll-target="publicHomeSection">১. হোম</button>
-<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="adminCommitteeSection">নির্বাহী কমিটি</button></div></details>
+<details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="adminCommitteeSection">কার্যনির্বাহী কমিটি</button></div></details>
 <details class="nav-dropdown"><summary>৩. সদস্য তালিকা</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminMemberListSection">আজীবন সদস্য</button><button type="button" data-scroll-target="adminMemberListSection">স্থায়ী সদস্য</button><button type="button" data-scroll-target="adminMemberListSection">সহযোগী সদস্য</button></div></details>
 <details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminApplicationSection">নতুন সদস্য আবেদন</button><button type="button" data-scroll-target="adminApplicationSection">নবায়ন আবেদন</button></div></details>
 <details class="nav-dropdown"><summary>৫. পদ ও চাঁদা</summary><div class="nav-submenu"><button type="button" data-scroll-target="adminPositionSection">পদ ব্যবস্থাপনা</button><button type="button" data-scroll-target="adminPositionSection">চাঁদা নির্ধারণ</button></div></details>
@@ -258,7 +360,7 @@
       <div class="grid">
         <label>কমিটির ধরন
           <select id="committeeType">
-            <option value="executive">নির্বাহী কমিটি</option>
+            <option value="executive">কার্যনির্বাহী কমিটি</option>
             <option value="advisory">উপদেষ্টা কমিটি</option>
           </select>
         </label>
