@@ -1876,14 +1876,14 @@ async function loadPublicCommittee() {
         <div><b>${safe(m.name)}</b><p class="committee-position">${safe(m.position)}</p>
         ${m.mediaName ? '<p>গণমাধ্যম: ' + safe(m.mediaName) + '</p>' : ''}</div>
       </article>`).join('');
-    const renderRow = (title, members, cls) => members.length ? `
-      <section class="committee-row-section"><h4>${title}</h4><div class="committee-row ${cls}">${renderCards(members)}</div></section>` : '';
+    const renderRow = (members, cls) => members.length ? `
+      <div class="committee-row-section"><div class="committee-row ${cls}">${renderCards(members)}</div></div>` : '';
     const executiveHtml = executive.length ? `
-      <div class="committee-group"><h3>কার্যনির্বাহী কমিটি</h3>
-        ${renderRow('সভাপতি ও সাধারণ সম্পাদক', rowOne, 'committee-row-two')}
-        ${renderRow('সাংগঠনিক সম্পাদক, অর্থ সম্পাদক ও দফতর সম্পাদক', rowTwo, 'committee-row-three')}
-        ${renderRow('কার্যনির্বাহী সদস্য', rowThree, 'committee-row-members')}
-        ${renderRow('সহযোগী সদস্য', rowFour, 'committee-row-members')}
+      <div class="committee-group committee-executive">
+        ${renderRow(rowOne, 'committee-row-two')}
+        ${renderRow(rowTwo, 'committee-row-three')}
+        ${renderRow(rowThree, 'committee-row-members')}
+        ${renderRow(rowFour, 'committee-row-members')}
       </div>` : '';
     const advisoryHtml = advisory.length ? `<div class="committee-group"><h3>উপদেষ্টা কমিটি</h3><div class="committee-row committee-row-members">${renderCards(advisory)}</div></div>` : '';
     $('publicCommitteeList').innerHTML = executiveHtml + advisoryHtml || '<p class="empty">কমিটির তথ্য এখনো প্রকাশ করা হয়নি।</p>';
