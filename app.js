@@ -343,7 +343,7 @@ function renderRenewalForm(m) {
     '<li>আমি অবগত আছি যে, শুধু ফরম জমা বা ফি প্রদান করলেই নবায়ন নিশ্চিত হয় না; কার্যনির্বাহী কমিটির যাচাই-বাছাই ও সাধারণ সভার সুপারিশ/অনুমোদন সাপেক্ষে নবায়ন কার্যকর হবে।</li></ol>',
     '<div class="grid"><label>আবেদনকারীর স্বাক্ষর<input id="renewSignature" required></label><label>নাম<input value="' + safe(m.fullName) + '" disabled></label></div>',
     '<p class="hint">শূন্যতা বা নৈতিক স্খলনের অভিযোগ রয়েছে এমন সদস্যের নবায়ন কার্যনির্বাহী কমিটির পর্যালোচনা সাপেক্ষে অনুমোদিত হবে। (ধারা ৪.১৪.৫)</p>',
-    '<button class="primary" type="submit">নবায়ন আবেদন জমা দিন</button></form>'
+    '<div class="renewal-form-actions"><button class="secondary" type="button" id="printRenewalForm">ফরম প্রিন্ট / PDF</button><button class="primary" type="submit">নবায়ন আবেদন জমা দিন</button></div></form>'
   ].join('');
   $('memberRenewalForm').addEventListener('submit', async e => {
     e.preventDefault();
