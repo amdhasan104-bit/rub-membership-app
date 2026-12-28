@@ -613,7 +613,7 @@ async function renderUser(user) {
 }
 
 // Member dashboard
-async async function renderMemberDirectory() {
+async function renderMemberDirectory() {
   const host = $('memberDirectory');
   try {
     const snap = await getDocs(query(collection(db, 'memberDirectory'), where('active', '==', true)));
@@ -644,7 +644,7 @@ async function syncMemberDirectory() {
     await batch.commit();
   }
 }
-function renderMember(m) {
+async function renderMember(m) {
   $('profile').innerHTML = `
     <div class="profilebox">
       <b>ব্যক্তিগত তথ্য</b>
