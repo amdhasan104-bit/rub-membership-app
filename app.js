@@ -138,6 +138,89 @@ function countWords(v) {
   return v.trim() ? v.trim().split(/\s+/).length : 0;
 }
 
+
+function printOfficeSection() {
+  return '<section class="print-office"><h3>অফিস ব্যবহারের জন্য</h3>' +
+    '<div class="print-office-grid"><div>আবেদন/নবায়ন ফি প্রাপ্ত: __________________ টাকা</div>' +
+    '<div>সাধারণ সভার তারিখ: __________________</div>' +
+    '<div>কার্যনির্বাহী কমিটির সিদ্ধান্ত: অনুমোদিত / অননুমোদিত / স্থগিত</div>' +
+    '<div>কমিটির পর্যালোচনা: __________________________________________</div>' +
+    '<div>মন্তব্য: ____________________________________________________</div>' +
+    '<div class="print-signatures"><span>সাধারণ সম্পাদকের স্বাক্ষর: ______________</span><span>সভাপতির স্বাক্ষর: ______________</span></div></div></section>';
+}
+
+function prepareTwoPagePrint(sourceForm, kind) {
+  const target = $('printDocument');
+  if (!sourceForm || !target) return;
+  const clone = sourceForm.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.hidden = false;
+  const sourceControls = sourceForm.querySelectorAll('input,textarea,select');
+  const clonedControls = clone.querySelectorAll('input,textarea,select');
+  sourceControls.forEach((control, index) => {
+    const copy = clonedControls[index];
+    if (!copy) return;
+    if (control.tagName === 'TEXTAREA') copy.textContent = control.value;
+    else if (control.tagName === 'SELECT') {
+      Array.from(copy.options).forEach((option, optionIndex) => {
+        option.selected = control.options[optionIndex]?.selected || false;
+      });
+    } else {
+      copy.setAttribute('value', control.value);
+      if (control.checked) copy.setAttribute('checked', 'checked');
+      else copy.removeAttribute('checked');
+    }
+  });
+  clone.querySelectorAll('button,.registration-form-actions,.renewal-form-actions').forEach(node => node.remove());
+  clone.querySelectorAll('input[type="password"]').forEach(node => node.closest('label')?.remove());
+  const children = Array.from(clone.children);
+  const pageOne = document.createElement('section');
+  const pageTwo = document.createElement('section');
+  pageOne.className = 'print-page';
+  pageTwo.className = 'print-page';
+  const makeHeading = (continued) => {
+    const heading = document.createElement('div');
+    heading.className = 'print-page-heading';
+    heading.innerHTML = '<h2>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h2><p>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা</p><h3>' +
+      (kind === 'registration' ? 'নতুন সদস্যপদ আবেদন ফরম' : 'সদস্যপদ নবায়ন ফরম') +
+      (continued ? ' — ২য় পৃষ্ঠা' : '') + '</h3>';
+    return heading;
+  };
+  pageOne.appendChild(makeHeading(false));
+  pageTwo.appendChild(makeHeading(true));
+
+  if (kind === 'registration') {
+    const termsIndex = children.findIndex(node => node.classList?.contains('formsection') && node.querySelector('ol'));
+    const terms = termsIndex >= 0 ? children[termsIndex] : null;
+    children.slice(0, termsIndex >= 0 ? termsIndex : children.length).forEach(node => pageOne.appendChild(node));
+    if (terms) {
+      const firstTerms = terms.cloneNode(true);
+      const firstList = firstTerms.querySelector('ol');
+      Array.from(firstList?.children || []).slice(1).forEach(node => node.remove());
+      pageOne.appendChild(firstTerms);
+      const remainingTerms = terms.cloneNode(true);
+      const remainingList = remainingTerms.querySelector('ol');
+      if (remainingList) {
+        Array.from(remainingList.children).slice(0, 1).forEach(node => node.remove());
+        const title = remainingTerms.querySelector('h3');
+        if (title) title.textContent = '৪. সদস্যপদের শর্তাবলি (অব্যাহত)';
+      }
+      pageTwo.appendChild(remainingTerms);
+      children.slice(termsIndex + 1).forEach(node => pageTwo.appendChild(node));
+    }
+  } else {
+    const feeIndex = children.findIndex(node => node.tagName === 'H4' && node.textContent.trim().startsWith('৫.'));
+    const splitIndex = feeIndex >= 0 ? feeIndex : Math.ceil(children.length / 2);
+    children.slice(0, splitIndex).forEach(node => pageOne.appendChild(node));
+    children.slice(splitIndex).forEach(node => pageTwo.appendChild(node));
+  }
+  pageTwo.insertAdjacentHTML('beforeend', printOfficeSection());
+  pageOne.insertAdjacentHTML('beforeend', '<div class="print-page-number">পৃষ্ঠা ১ / ২</div>');
+  pageTwo.insertAdjacentHTML('beforeend', '<div class="print-page-number">পৃষ্ঠা ২ / ২</div>');
+  target.replaceChildren(pageOne, pageTwo);
+  window.print();
+}
+
 // Login and registration tabs
 $('loginTab').onclick = () => {
   $('loginTab').classList.add('active');
@@ -155,7 +238,7 @@ $('registerTab').onclick = () => {
   clearMessage();
 };
 
-$('printRegistrationForm').addEventListener('click', () => window.print());
+$('printRegistrationForm').addEventListener('click', () => prepareTwoPagePrint($('registerForm'), 'registration'));
 
 // Login
 $('loginForm').addEventListener('submit', async e => {
@@ -347,7 +430,7 @@ function renderRenewalForm(m) {
     '<p class="hint">শূন্যতা বা নৈতিক স্খলনের অভিযোগ রয়েছে এমন সদস্যের নবায়ন কার্যনির্বাহী কমিটির পর্যালোচনা সাপেক্ষে অনুমোদিত হবে। (ধারা ৪.১৪.৫)</p>',
     '<div class="renewal-form-actions"><button class="secondary" type="button" id="printRenewalForm">ফরম প্রিন্ট / PDF</button><button class="primary" type="submit">নবায়ন আবেদন জমা দিন</button></div></form>'
   ].join('');
-  $('printRenewalForm').addEventListener('click', () => window.print());
+  $('printRenewalForm').addEventListener('click', () => prepareTwoPagePrint($('memberRenewalForm'), 'renewal'));
   $('memberRenewalForm').addEventListener('submit', async e => {
     e.preventDefault();
     const category = document.querySelector('input[name="renewCategory"]:checked')?.value;
