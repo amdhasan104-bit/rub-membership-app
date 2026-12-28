@@ -972,6 +972,7 @@ function printNotice(title, body, date) {
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-scroll-target]'); if (!button) return;
   $(button.dataset.scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  button.closest('.nav-dropdown')?.removeAttribute('open');
 });
 async function renderAdmin() {
   await loadAdminData();
