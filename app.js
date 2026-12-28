@@ -1862,8 +1862,9 @@ async function loadPublicCommittee() {
     const executive = items.filter(m => m.committeeType === 'executive');
     const advisory = items.filter(m => m.committeeType === 'advisory');
     const roleText = m => String(m.position || '').replace(/\s/g, '');
-    const rowOne = executive.filter(m => /সভাপতি|সাধারণসম্পাদক/.test(roleText(m)))
-      .sort((a, b) => (/সভাপতি/.test(roleText(a)) && !/সাধারণসম্পাদক/.test(roleText(a)) ? 0 : 1) - (/সভাপতি/.test(roleText(b)) && !/সাধারণসম্পাদক/.test(roleText(b)) ? 0 : 1));
+    const isPresident = m => /সভাপতি/.test(roleText(m)) && !/সহসভাপতি/.test(roleText(m));
+    const rowOne = executive.filter(m => isPresident(m) || /সাধারণসম্পাদক/.test(roleText(m)))
+      .sort((a, b) => (isPresident(a) ? 0 : 1) - (isPresident(b) ? 0 : 1));
     const rowTwoRank = m => /সাংগঠনিকসম্পাদক/.test(roleText(m)) ? 0 : /অর্থসম্পাদক/.test(roleText(m)) ? 1 : 2;
     const rowTwo = executive.filter(m => /সাংগঠনিকসম্পাদক|অর্থসম্পাদক|দফতরসম্পাদক|দপ্তরসম্পাদক/.test(roleText(m)))
       .sort((a, b) => rowTwoRank(a) - rowTwoRank(b));
