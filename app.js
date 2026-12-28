@@ -975,7 +975,12 @@ document.addEventListener('click', event => {
 });
 async function renderAdmin() {
   await loadAdminData();
-  try { await syncMemberDirectory(); } catch (error) { console.error('Member directory sync failed:', error); }
+  try {
+    await syncMemberDirectory();
+    await purgeExpiredTrash();
+  } catch (error) {
+    console.error('Member directory sync or expired trash cleanup failed:', error);
+  }
   try {
     await loadCommitteeData();
     renderCommitteeManagement();
@@ -1228,6 +1233,47 @@ async function moveMemberToTrash(uid) {
     message('রেকর্ড ট্র্যাশে পাঠানো হয়েছে। ৩০ দিনের মধ্যে পুনরুদ্ধার করা যাবে।');
     await renderAdmin();
   } catch (e) { message(errorText(e), true); }
+}
+
+async function purgeExpiredTrash() {
+  const expired = trashedMembers.filter(m => {
+    const until = m.restoreUntil?.toDate ? m.restoreUntil.toDate() : (m.restoreUntil ? new Date(m.restoreUntil) : null);
+    return until && Number.isFinite(until.getTime()) && until.getTime() <= Date.now();
+  });
+  if (!expired.length) return;
+
+  let removed = 0;
+  for (let offset = 0; offset < expired.length; offset += 20) {
+    const batch = writeBatch(db);
+    const group = expired.slice(offset, offset + 20);
+    for (const member of group) {
+      batch.delete(doc(db, 'members', member.id));
+      const directoryRef = doc(db, 'memberDirectory', member.id);
+      const directorySnapshot = await getDoc(directoryRef);
+      if (directorySnapshot.exists() && directorySnapshot.data().active === false) {
+        batch.delete(directoryRef);
+      }
+      batch.set(doc(collection(db, 'memberHistory')), {
+        uid: member.id,
+        type: 'trash_purged',
+        memberName: member.fullName || '',
+        oldRole: member.roleName || '',
+        newRole: '',
+        oldCategory: member.category || '',
+        newCategory: '',
+        decisionDate: today(),
+        decisionReference: 'ট্র্যাশে পাঠানোর ৩০ দিনের পুনরুদ্ধার সময় শেষ; অ্যাডমিন ড্যাশবোর্ড খোলার সময় স্থায়ী অপসারণ',
+        changedBy: auth.currentUser.uid,
+        changedAt: serverTimestamp()
+      });
+    }
+    await batch.commit();
+    removed += group.length;
+  }
+  const removedIds = new Set(expired.map(m => m.id));
+  trashedMembers = trashedMembers.filter(m => !removedIds.has(m.id));
+  allMembers = allMembers.filter(m => !removedIds.has(m.id));
+  message('৩০ দিনের মেয়াদ শেষ হওয়ায় ' + removed.toLocaleString('bn-BD') + 'টি ট্র্যাশ সদস্য রেকর্ড স্থায়ীভাবে অপসারণ হয়েছে। পেমেন্ট ও সদস্য-ইতিহাস সংরক্ষিত আছে।');
 }
 
 function renderTrash() {
@@ -2022,9 +2068,68 @@ function renderFinancialReports() {
       <p>চলতি মাসের লেনদেন: ${thisMonthPayments.length.toLocaleString('bn-BD')}টি</p>
     </div>
     <button class="secondary" id="printReport" type="button">রিপোর্ট প্রিন্ট করুন</button>
+    <button class="primary" id="downloadPortalBackup" type="button">সম্পূর্ণ ডেটা ব্যাকআপ ডাউনলোড</button>
+    <p class="hint">ব্যাকআপ ফাইলে সদস্যদের ব্যক্তিগত তথ্য ও আইডি/নোটিশের ছবি বা PDF থাকতে পারে। নিরাপদ স্থানে সংরক্ষণ করুন। এটি স্বয়ংক্রিয় Restore নয়।</p>
+    <div id="backupStatus" class="hint"></div>
   `;
 
   $('printReport').onclick = () => window.print();
+  $('downloadPortalBackup').onclick = exportPortalBackup;
+}
+
+async function exportPortalBackup() {
+  const status = $('backupStatus');
+  const button = $('downloadPortalBackup');
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) {
+      throw new Error('শুধু অনুমোদিত অ্যাডমিন ব্যাকআপ তৈরি করতে পারবেন।');
+    }
+    button.disabled = true;
+    status.textContent = 'ডেটা সংগ্রহ করে ব্যাকআপ তৈরি হচ্ছে...';
+    const names = [
+      'members', 'payments', 'duesSettings', 'memberHistory',
+      'idCardRequests', 'notices', 'noticeFiles', 'committeeMembers',
+      'committeeContacts', 'renewalApplications', 'memberDirectory',
+      'siteSettings', 'admins'
+    ];
+    const snapshots = await Promise.all(names.map(name => getDocs(collection(db, name))));
+    const collections = {};
+    snapshots.forEach((snapshot, index) => {
+      collections[names[index]] = snapshot.docs.map(item => ({
+        id: item.id,
+        data: item.data()
+      }));
+    });
+    const backup = {
+      metadata: {
+        projectId: firebaseConfig.projectId,
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        collectionCount: names.length,
+        documentCount: Object.values(collections).reduce((sum, rows) => sum + rows.length, 0),
+        restoreNote: 'JSON export only; restore must be implemented and tested separately.'
+      },
+      collections
+    };
+    const json = JSON.stringify(backup, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    anchor.href = url;
+    anchor.download = 'reporters-unity-baghaichhari-backup-' + stamp + '.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    status.textContent = 'ব্যাকআপ ফাইল তৈরি হয়েছে। মোট ' + backup.metadata.documentCount.toLocaleString('bn-BD') + 'টি ডকুমেন্ট।';
+    message('ডেটা ব্যাকআপ ডাউনলোড শুরু হয়েছে। ফাইলটি নিরাপদ স্থানে রাখুন।');
+  } catch (error) {
+    status.textContent = errorText(error);
+    message(errorText(error), true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // Load public homepage and committee sections without requiring login.
