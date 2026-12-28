@@ -844,7 +844,7 @@ async function renderMemberNotices() {
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     $('myNotices').innerHTML = items.length
-      ? items.map(n => `
+      ? items.map((n, index) => `
         <div class="profilebox">
           <b>${safe(n.title)}</b>
           <p>${safe(n.body)}</p>
