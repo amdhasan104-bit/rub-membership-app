@@ -952,6 +952,7 @@ button.danger:hover {
 .paper-date-row{justify-content:flex-end}
 .paper-date-row input{flex:0 1 210px}
 .paper-subject-row input{flex:1}
+.paper-reference-row{justify-content:flex-end}
 .paper-reference-row input{flex:0 1 300px}
 .rub-paper-form textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0 14px}
 @media print{.rub-paper-form input,.rub-paper-form textarea,.rub-paper-form select{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;color:#111!important;padding:2px 0!important;appearance:none!important;-webkit-appearance:none!important}.rub-paper-form input[type=date]::-webkit-calendar-picker-indicator{display:none!important}.rub-paper-form textarea{resize:none!important}.rub-pad-letterhead{background:transparent!important}.rub-pad-logo{background:transparent!important}}
