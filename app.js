@@ -1451,7 +1451,7 @@ function renderIndividualFeeSettings() {
     ? approved.map(m => `
       <div class="profilebox">
         <b>${safe(m.fullName)}</b>
-        <p>${safe(m.memberNo)} · ${safe(m.roleName)}</p>
+        <p>${safe(m.memberNo)} · ${safe(categoryName(m.category || m.appliedCategory))}</p>
         <p>বর্তমান ব্যক্তিগত চাঁদা: ${
           m.monthlyDues === null || m.monthlyDues === undefined
             ? 'পদভিত্তিক'
