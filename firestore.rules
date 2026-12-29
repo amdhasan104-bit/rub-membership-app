@@ -192,11 +192,12 @@ service cloud.firestore {
     }
     match /noticeReplies/{replyId} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid','memberNo','fullName','roleName','reference','replyDate','showCauseMemo','showCauseDate','subject','body','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['uid','memberNo','fullName','roleName','reference','referenceDate','replyDate','showCauseMemo','showCauseDate','subject','body','status','createdAt'])
         && request.resource.data.uid == request.auth.uid
         && exists(/databases/$(database)/documents/members/$(request.auth.uid))
         && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved'
         && request.resource.data.reference is string && request.resource.data.reference.size() <= 120
+        && request.resource.data.referenceDate is string && request.resource.data.referenceDate.size() <= 20
         && request.resource.data.replyDate is string && request.resource.data.replyDate.size() <= 20
         && request.resource.data.showCauseMemo is string && request.resource.data.showCauseMemo.size() <= 120
         && request.resource.data.showCauseDate is string && request.resource.data.showCauseDate.size() <= 20
