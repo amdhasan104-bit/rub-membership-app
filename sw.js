@@ -1,5 +1,4 @@
-
-const CACHE = 'rub-shell-v29';
+const CACHE = 'rub-shell-v30';
 
 const FILES = [
   './',
@@ -23,7 +22,7 @@ self.addEventListener('activate', event => {
       .then(keys =>
         Promise.all(
           keys
-            .filter(key => key !== CACHE)
+            .filter(key => key !== CACHE || key.startsWith('rub-user-data-'))
             .map(key => caches.delete(key))
         )
       )
@@ -31,48 +30,31 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Clear only application-owned transient saved-data caches. Keep the
-// static shell cache intact so the portal remains fast and available offline.
-self.addEventListener('message', event => {
-  if (event.data?.type !== 'CLEAR_SAVED_DATA_CACHE') return;
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key.startsWith('rub-user-data-'))
-          .map(key => caches.delete(key))
-      )
-    )
-  );
-});
-
+// Refresh the app shell from the network first. The cache is only a fallback
+// when the network is unavailable, so users receive published updates promptly.
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-
   if (url.origin !== self.location.origin) return;
 
-  // Always check the network first for app.js
-  if (url.pathname.endsWith('/app.js')) {
+  const isAppShell = url.pathname === '/' ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/style.css') ||
+    url.pathname.endsWith('/app.js') ||
+    url.pathname.endsWith('/manifest.webmanifest');
+
+  if (isAppShell) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE).then(cache =>
-              cache.put(event.request, copy)
-            );
+            caches.open(CACHE).then(cache => cache.put(event.request, copy));
           }
           return response;
         })
         .catch(() => caches.match(event.request))
     );
-    return;
   }
-
-  event.respondWith(
-    caches.match(event.request)
-      .then(cached => cached || fetch(event.request))
-  );
 });
