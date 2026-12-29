@@ -1224,10 +1224,84 @@ function printNotice(title, body, date) {
   printPortalDocument(title, '<p>' + safe(body).replace(/\n/g, '<br>') + '</p><p>প্রকাশের তারিখ: ' + safe(date) + '</p>', 'printNotice');
 }
 
+function showPortalNavigationPage(targetId) {
+  const publicLeadership = $('publicLeadershipSection');
+  const publicCommittee = $('publicCommitteeSection');
+  const publicHome = $('publicHomeSection');
+  const memberArea = $('memberArea');
+  const adminArea = $('adminArea');
+
+  // Keep all existing content and data in the DOM; only change which page is visible.
+  [publicLeadership, publicCommittee, publicHome].forEach(section => {
+    if (section) section.hidden = true;
+  });
+  const hideChildren = parent => {
+    if (parent) Array.from(parent.children).forEach(child => { child.hidden = true; });
+  };
+  hideChildren(memberArea);
+  hideChildren(adminArea);
+
+  if (targetId === 'publicHomeSection') {
+    if (publicLeadership) publicLeadership.hidden = false;
+    if (publicHome) publicHome.hidden = false;
+    if (memberArea) memberArea.hidden = true;
+    if (adminArea) adminArea.hidden = true;
+    return;
+  }
+  if (targetId === 'publicCommitteeSection') {
+    if (publicCommittee) publicCommittee.hidden = false;
+    if (memberArea) memberArea.hidden = true;
+    if (adminArea) adminArea.hidden = true;
+    return;
+  }
+
+  const target = $(targetId);
+  if (!target) {
+    message('নির্বাচিত পেজটি পাওয়া যায়নি।', true);
+    return;
+  }
+
+  if (targetId.startsWith('admin')) {
+    if (adminArea) adminArea.hidden = false;
+    if (memberArea) memberArea.hidden = true;
+    target.hidden = false;
+    return;
+  }
+
+  if (memberArea) memberArea.hidden = false;
+  if (adminArea) adminArea.hidden = true;
+
+  if (targetId === 'memberLetterFormSection' || targetId === 'noticeReplyFormSection') {
+    const formsHost = $('memberLettersArea');
+    if (formsHost) {
+      formsHost.hidden = false;
+      Array.from(formsHost.children).forEach(child => {
+        child.hidden = child.id !== targetId;
+      });
+    }
+    const history = $('memberLetterHistory');
+    if (history) history.hidden = false;
+    target.hidden = false;
+    return;
+  }
+
+  target.hidden = false;
+  // Some member pages use a heading followed by the page's data container.
+  if (target.tagName === 'H3' && target.nextElementSibling) {
+    target.nextElementSibling.hidden = false;
+  }
+}
+
 document.addEventListener('click', event => {
-  const button = event.target.closest('[data-scroll-target]'); if (!button) return;
-  $(button.dataset.scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const button = event.target.closest('[data-scroll-target]');
+  if (!button) return;
+  const targetId = button.dataset.scrollTarget;
+  showPortalNavigationPage(targetId);
   button.closest('.nav-dropdown')?.removeAttribute('open');
+  document.querySelectorAll('.portal-nav [aria-current="page"]').forEach(item => item.removeAttribute('aria-current'));
+  button.setAttribute('aria-current', 'page');
+  button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 async function renderAdmin() {
   await loadAdminData();
