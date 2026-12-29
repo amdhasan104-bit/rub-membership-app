@@ -787,7 +787,20 @@ async function renderIdCard(m) {
       `}
     `;
     const printButton = $('printMemberCard');
-    if (printButton) printButton.onclick = () => window.print();
+    if (printButton) printButton.onclick = () => {
+      const card = $('printCard');
+      if (!card) return;
+      const originalParent = card.parentNode;
+      const originalNext = card.nextSibling;
+      document.body.appendChild(card);
+      const restoreCard = () => {
+        if (originalParent) originalParent.insertBefore(card, originalNext && originalNext.parentNode === originalParent ? originalNext : null);
+        window.removeEventListener('afterprint', restoreCard);
+      };
+      window.addEventListener('afterprint', restoreCard, { once: true });
+      window.print();
+      setTimeout(restoreCard, 2000);
+    };
     const photoInput = $('idCardPhotoFile');
     if (photoInput) photoInput.onchange = () => {
       const file = photoInput.files?.[0];
