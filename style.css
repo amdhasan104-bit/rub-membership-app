@@ -1132,3 +1132,16 @@ button.danger:hover {
   margin:0 auto 5px;
   border-top:1px solid #17324d;
 }
+
+
+/* ID card refinement: full-width rule below photo/name and larger organization heading. */
+.id-card-heading h3{
+  font-size:19px;
+  font-weight:800;
+  line-height:1.45;
+}
+.id-card-member-name:before{
+  width:100%;
+  margin:0 auto 5px;
+  border-top:1px solid #17324d;
+}
