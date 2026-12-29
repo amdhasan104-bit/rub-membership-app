@@ -1008,7 +1008,8 @@ function renderMemberLetters(m) {
   </div>
 </div>
 <div class="rub-pad-rule" aria-hidden="true"></div>
-        <div class="paper-inline-row paper-date-row"><label for="letterDate">তারিখ</label><input id="letterDate" type="date" value="${today()}" required></div>
+        <div class="paper-inline-row paper-application-reference-row"><label for="letterReference">সূত্র</label><input id="letterReference" maxlength="120"></div>
+        <div class="paper-inline-row paper-application-date-row"><label for="letterDate">তারিখ</label><input id="letterDate" type="date" value="${today()}" required></div>
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
         <div class="paper-inline-row paper-subject-row"><label for="letterSubject">বিষয়</label><input id="letterSubject" required></div><p>জনাব,</p>
         <textarea id="letterBody" rows="1" required aria-label="আবেদন লিখুন"></textarea>
@@ -1032,9 +1033,7 @@ function renderMemberLetters(m) {
   </div>
 </div>
 <div class="rub-pad-rule" aria-hidden="true"></div>
-        <div class="paper-inline-row paper-reference-row"><label for="replyReference">সূত্র:</label><input id="replyReference" maxlength="120"></div>
-        <div class="paper-inline-row paper-date-row"><label for="replyTopDate">তারিখ:</label><input id="replyTopDate" type="date" value="${today()}" required></div>
-        <div class="paper-inline-row paper-date-row"><label for="replyDate">তারিখ:</label><input id="replyDate" type="date" value="${today()}" required></div>
+        <div class="paper-inline-row paper-reference-date-row"><div class="paper-reference-cell"><label for="replyReference">সূত্র:</label><input id="replyReference" maxlength="120"></div><div class="paper-date-cell"><label for="replyTopDate">তারিখ:</label><input id="replyTopDate" type="date" value="${today()}" required></div></div>
         <p style="line-height:1.5;margin:10px 0 22px">বরাবর,<br>সভাপতি/সম্পাদক<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি।</p>
         <p style="margin:18px 0">মাধ্যম: যথাযথ কর্তৃপক্ষ।</p>
         <p style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;line-height:1.8">
@@ -1058,7 +1057,7 @@ function renderMemberLetters(m) {
     try {
       await addDoc(collection(db, 'applicationLetters'), {
         uid:m.uid, memberNo:m.memberNo || '', fullName:m.fullName || '', roleName:m.roleName || '',
-        applicationDate:$('letterDate').value, subject:$('letterSubject').value.trim(),
+        reference:$('letterReference').value.trim(), applicationDate:$('letterDate').value, subject:$('letterSubject').value.trim(),
         body:$('letterBody').value.trim(), closing:$('letterClosing').value.trim(),
         status:'pending', createdAt:serverTimestamp()
       });
@@ -1074,11 +1073,11 @@ function renderMemberLetters(m) {
       await addDoc(collection(db,'noticeReplies'), {
         uid:m.uid, memberNo:m.memberNo || '', fullName:m.fullName || '', roleName:m.roleName || '',
         reference:$('replyReference').value.trim(), referenceDate:$('replyTopDate').value,
-        replyDate:$('replyDate').value, showCauseMemo:$('showCauseMemo').value.trim(),
+        replyDate:$('replyTopDate').value, showCauseMemo:$('showCauseMemo').value.trim(),
         showCauseDate:$('showCauseDate').value, subject, body, status:'pending', createdAt:serverTimestamp()
       });
       message('কারণ দর্শানোর নোটিশের জবাব জমা হয়েছে。');
-      $('noticeReplyForm').reset(); $('replyDate').value=today(); $('replyTopDate').value=today(); $('replyMemberName').value=m.fullName || ''; $('replyMemberRole').value=organizationalRoleName(m.roleName);
+      $('noticeReplyForm').reset(); $('replyTopDate').value=today(); $('replyMemberName').value=m.fullName || ''; $('replyMemberRole').value=organizationalRoleName(m.roleName);
     } catch(error) { message(errorText(error),true); }
   });
 }
