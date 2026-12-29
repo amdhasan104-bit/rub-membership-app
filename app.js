@@ -1618,7 +1618,7 @@ async function renderSelectedMember() {
     <div class="profilebox">
       <b>${safe(m.fullName)}</b>
       <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
-      <p>বর্তমান পদ: ${safe(m.roleName)}</p>
+      <p>বর্তমান পদ: ${safe(organizationalRoleName(m.roleName))}</p>
       <p>বর্তমান ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
       <label>নতুন সাংগঠনিক পদ
         <select id="changeRole">
