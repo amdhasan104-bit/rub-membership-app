@@ -1924,3 +1924,26 @@ button.danger:hover {
 #memberPortalNav[hidden] {
   display: none !important;
 }
+
+
+/* Member navigation belongs to the logged-in member dashboard, immediately
+   below the site header and before the dashboard welcome row. */
+#dashboard > #memberPortalNav {
+  display: flex;
+  position: relative;
+  inset: auto;
+  z-index: 25;
+  width: 100%;
+  max-width: none;
+  margin: -8px 0 14px;
+  padding: 10px 0 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  visibility: visible;
+  opacity: 1;
+}
+#dashboard > #memberPortalNav[hidden] { display: none !important; }
+#dashboard > #memberPortalNav .nav-dropdown,
+#dashboard > #memberPortalNav > button { list-style: none; }
+#dashboard > #memberPortalNav::before,
+#dashboard > #memberPortalNav::after { content: none !important; }
