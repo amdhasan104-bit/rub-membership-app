@@ -949,8 +949,13 @@ function openPaperPreview(formId) {
   sourceControls.forEach((control, index) => {
     const copy = previewControls[index];
     if (!copy) return;
-    if (control.tagName === 'TEXTAREA') copy.textContent = control.value;
-    else if (control.tagName === 'SELECT') {
+    if (control.tagName === 'TEXTAREA') {
+      const flowingText = document.createElement('div');
+      flowingText.className = 'paper-text-content';
+      flowingText.textContent = control.value;
+      flowingText.setAttribute('aria-label', control.getAttribute('aria-label') || 'লিখিত বিবরণ');
+      copy.replaceWith(flowingText);
+    } else if (control.tagName === 'SELECT') {
       Array.from(copy.options).forEach((option, i) => { option.selected = !!control.options[i]?.selected; });
     } else {
       copy.setAttribute('value', control.value);
