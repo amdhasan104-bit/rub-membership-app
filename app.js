@@ -406,8 +406,8 @@ function renderRenewalForm(m) {
   host.innerHTML = [
     '<form id="memberRenewalForm" class="paper-form">',
     '<div class="paper-heading"><h2>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h2><p>ঠিকানা: বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p><h3><u>সদস্যপদ নবায়ন ফরম</u></h3><p>(গঠনতন্ত্রের ধারা ৪.১৪ অনুযায়ী)</p></div>',
-    '<p>নবায়ন সাল: <b>' + currentYear() + '</b> ইং। ফরম নং: <b>' + safe(m.memberNo || '') + '</b>। আবেদনকারীর তারিখ: <input id="renewDate" type="date" value="' + today() + '" required></p>',
-    '<p class="hint">নবায়ন প্রক্রিয়া চলতি বছরের ডিসেম্বর মাসের প্রথম ৩০ দিনের মধ্যে সম্পন্ন করতে হবে। (ধারা ৪.১৪.১)</p>',
+    '<p>নবায়ন সাল: <select id="renewalYear" required><option value="">সাল নির্বাচন করুন</option>' + Array.from({ length: 6 }, (_, index) => currentYear() + 1 + index).map(year => '<option value="' + year + '"' + (year === currentYear() + 1 ? ' selected' : '') + '>' + year + '</option>').join('') + '</select> ইং। ফরম নং: <b>' + safe(m.memberNo || '') + '</b>। আবেদনকারীর তারিখ: <input id="renewDate" type="date" value="' + today() + '" required></p>',
+    '<p class="hint">নির্বাচিত নবায়ন সালের আগের বছরের ১ ডিসেম্বর থেকে ৩০ ডিসেম্বরের মধ্যে নবায়নের আবেদন করা যাবে। (ধারা ৪.১৪.১)</p>',
     '<h4>১. সদস্যের ধরন (যে-কোনো একটিতে টিক দিন)</h4>',
     '<label><input type="radio" name="renewCategory" value="permanent" ' + (m.category==='permanent'?'checked':'') + '> স্থায়ী সদস্য</label>',
     '<label><input type="radio" name="renewCategory" value="associate" ' + (m.category==='associate'?'checked':'') + '> সহযোগী সদস্য</label>',
@@ -454,6 +454,8 @@ function renderRenewalForm(m) {
     e.preventDefault();
     const category = document.querySelector('input[name="renewCategory"]:checked')?.value;
     if (!category) return message('সদস্যের ধরন নির্বাচন করুন।', true);
+    const renewalYear = Number($('renewalYear').value);
+    if (!Number.isInteger(renewalYear) || renewalYear < currentYear() + 1 || renewalYear > currentYear() + 6) return message('ড্রপডাউন থেকে সঠিক নবায়ন সাল নির্বাচন করুন।', true);
     const amount = id => Number($(id).value || 0);
     const fee = amount('renewFee'), arrears = amount('renewArrears'), total = amount('renewTotal');
     if ([fee, arrears, total].some(n => !Number.isFinite(n) || n < 0 || n > 1000000)) return message('ফি ও জমার অঙ্ক সঠিকভাবে লিখুন।', true);
@@ -466,7 +468,7 @@ function renderRenewalForm(m) {
         whatsapp: $('renewWhatsapp').value.trim(), email: $('renewEmail').value.trim(), social: $('renewSocial').value.trim(),
         fee, arrears, total, paymentMethod: $('renewMethod').value, receiptNo: $('renewReceipt').value.trim(),
         absenceReason: $('renewAbsenceReason').value.trim(), signature: $('renewSignature').value.trim(),
-        applicationDate: $('renewDate').value, status: 'pending', renewalYear: currentYear(), createdAt: serverTimestamp()
+        applicationDate: $('renewDate').value, status: 'pending', renewalYear, createdAt: serverTimestamp()
       });
       message('নবায়ন আবেদন জমা হয়েছে। অনুমোদন না হওয়া পর্যন্ত বর্তমান সদস্যপদের তথ্য অপরিবর্তিত থাকবে।');
       renderRenewalForm(m);
