@@ -232,7 +232,7 @@
 <button type="button" class="nav-home" data-scroll-target="publicHomeSection">১. হোম</button>
 <details class="nav-dropdown"><summary>২. কমিটি</summary><div class="nav-submenu"><button type="button" data-scroll-target="publicCommitteeSection">উপদেষ্টা কমিটি</button><button type="button" data-scroll-target="publicCommitteeSection">কার্যনির্বাহী কমিটি</button></div></details>
 <details class="nav-dropdown"><summary>৩. সদস্য তালিকা</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberDirectorySection">আজীবন সদস্য</button><button type="button" data-scroll-target="memberDirectorySection">স্থায়ী সদস্য</button><button type="button" data-scroll-target="memberDirectorySection">সহযোগী সদস্য</button></div></details>
-<details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberApplicationSection">সদস্যপদ নবায়ন</button><button type="button" data-scroll-target="memberApplicationSection">নবায়ন আবেদন</button></div></details>
+<details class="nav-dropdown"><summary>৪. আবেদন ফরম</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberApplicationSection">সদস্য নবায়ন</button><button type="button" data-scroll-target="memberLetterFormSection">আবেদন</button><button type="button" data-scroll-target="noticeReplyFormSection">নোটিশের জবাব</button></div></details>
 <details class="nav-dropdown"><summary>৫. পদ ও চাঁদা</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberDuesSection">আমার সাংগঠনিক পদ</button><button type="button" data-scroll-target="memberDuesSection">মাসিক চাঁদার হিসাব</button></div></details>
 <details class="nav-dropdown"><summary>৬. পেমেন্ট</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberPaymentSection">জমার বিবরণ</button><button type="button" data-scroll-target="memberPaymentSection">পেমেন্টের রসিদ</button></div></details>
 <details class="nav-dropdown"><summary>৭. আইডি কার্ড</summary><div class="nav-submenu"><button type="button" data-scroll-target="memberIdCardSection">নতুন আইডি কার্ড</button><button type="button" data-scroll-target="memberIdCardSection">সংশোধন / নবায়ন</button></div></details>
@@ -243,6 +243,7 @@
     <div id="profile"></div>
 
     <div class="formsection" id="memberApplicationSection"><h3>সদস্যপদ নবায়ন ফরম</h3><div id="renewalFormArea"></div></div>
+    <div id="memberLettersArea"></div><div id="memberLetterHistory"></div>
 
     <h3 id="memberDuesSection">আমার মাসিক চাঁদা ও হিসাব</h3>
     <div id="myFeeSummary"></div>
@@ -311,6 +312,7 @@
       <div id="renewalApplications"><p class="empty">নবায়ন আবেদন লোড হচ্ছে...</p></div>
     </div>
 
+    <div class="formsection" id="adminMemberLettersSection"><h3>সদস্যদের আবেদন ও নোটিশের জবাব</h3><div id="adminMemberLetters"></div></div>
     <div class="formsection" id="adminApplicationSection">
       <h3>আবেদন ব্যবস্থাপনা</h3>
       <div id="pendingList">
