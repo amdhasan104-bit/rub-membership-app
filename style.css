@@ -1979,3 +1979,16 @@ body > #memberPortalNav[hidden] { display: none !important; }
     padding: 7px 8px;
   }
 }
+
+
+/* Navigation items indicate the currently opened portal page. */
+.portal-nav [aria-current="page"] {
+  background: #075d59 !important;
+  color: #fff !important;
+  border-color: #075d59 !important;
+}
+.portal-nav .nav-dropdown:has([aria-current="page"]) > summary {
+  background: #dcefeb;
+  border-color: #087f78;
+  color: #075d59;
+}
