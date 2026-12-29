@@ -70,11 +70,24 @@ const defaultPositions = [
   'কার্যনির্বাহী সদস্য'
 ];
 
+let savedCacheCleanupTimer = null;
+
+function scheduleSavedDataCacheCleanup() {
+  if (savedCacheCleanupTimer) clearTimeout(savedCacheCleanupTimer);
+  savedCacheCleanupTimer = setTimeout(() => {
+    savedCacheCleanupTimer = null;
+    if (navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_SAVED_DATA_CACHE' });
+    }
+  }, 5000);
+}
+
 function message(t, err = false) {
   const n = $('notice');
   n.textContent = t;
   n.hidden = false;
   n.className = 'notice' + (err ? ' error' : ' success');
+  if (!err) scheduleSavedDataCacheCleanup();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
