@@ -1165,7 +1165,7 @@ async function approve(uid) {
       memberNo,
       category: m.appliedCategory || 'associate',
       role: 'member',
-      roleName: 'সাধারণ সদস্য',
+      roleName: '',
       monthlyDues: null,
       approvedAt: serverTimestamp(),
       membershipStart: today(),
@@ -1349,7 +1349,7 @@ function renderMemberList() {
       <div class="profilebox">
         <b>${safe(m.fullName)}</b>
         <p>সদস্য নম্বর: ${safe(m.memberNo || 'নেই')}</p>
-        <p>পদ: ${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+        <p>পদ: ${safe(organizationalRoleName(m.roleName))}</p>
         <p>ক্যাটাগরি: ${safe(categoryName(m.category || m.appliedCategory))}</p>
         <p>অবস্থা: ${safe(statusName(m.status))}</p>
         <button class="secondary" data-select-member="${safe(m.id)}">প্রোফাইল ও ব্যবস্থাপনা</button>
