@@ -1806,3 +1806,45 @@ button.danger:hover {
     justify-content: end !important;
   }
 }
+
+
+/* Final print refinement: retain the true 3.5in x 6in card size,
+   while improving text legibility and balancing the content spacing. */
+@media print {
+  #printCard .id-card-heading h3 {
+    font-size: 16pt !important;
+    line-height: 1.3 !important;
+  }
+  #printCard .id-card-heading .id-card-label {
+    font-size: 13pt !important;
+    line-height: 1.2 !important;
+  }
+  #printCard > .id-card-photo,
+  #printCard > .id-card-photo-placeholder {
+    width: 32mm !important;
+    height: 40mm !important;
+    max-width: 32mm !important;
+    max-height: 40mm !important;
+  }
+  #printCard .id-card-member-name {
+    font-size: 12.5pt !important;
+    line-height: 1.25 !important;
+  }
+  #printCard .id-card-details {
+    align-content: center !important;
+    gap: 1.5mm !important;
+  }
+  #printCard .id-card-details p {
+    font-size: 9.5pt !important;
+    line-height: 1.3 !important;
+    gap: .6mm !important;
+  }
+  #printCard .id-card-signature-image {
+    width: 38mm !important;
+    height: 9mm !important;
+  }
+  #printCard .id-card-sign span {
+    font-size: 8pt !important;
+    line-height: 1.15 !important;
+  }
+}
