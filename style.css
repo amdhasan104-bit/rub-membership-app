@@ -1887,3 +1887,13 @@ button.danger:hover {
     text-align: center !important;
   }
 }
+
+/* Member navigation sits directly beneath the site header title. */
+.site-header > .portal-nav {
+  position: relative;
+  z-index: 20;
+  width: min(100%, 1180px);
+  margin: 14px auto 0;
+  justify-content: center;
+  box-sizing: border-box;
+}
