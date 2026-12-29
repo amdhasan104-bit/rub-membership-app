@@ -919,13 +919,61 @@ async function renderMemberNotices() {
 }
 
 
+function openPaperPreview(formId) {
+  const source = $(formId);
+  if (!source) return;
+  const clone = source.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.querySelectorAll('button,.paper-form-actions').forEach(node => node.remove());
+  const sourceControls = source.querySelectorAll('input,textarea,select');
+  const previewControls = clone.querySelectorAll('input,textarea,select');
+  sourceControls.forEach((control, index) => {
+    const copy = previewControls[index];
+    if (!copy) return;
+    if (control.tagName === 'TEXTAREA') copy.textContent = control.value;
+    else if (control.tagName === 'SELECT') {
+      Array.from(copy.options).forEach((option, i) => { option.selected = !!control.options[i]?.selected; });
+    } else {
+      copy.setAttribute('value', control.value);
+      if (control.type === 'checkbox' || control.type === 'radio') {
+        if (control.checked) copy.setAttribute('checked', 'checked');
+        else copy.removeAttribute('checked');
+      }
+    }
+    copy.removeAttribute('required');
+  });
+  const modal = document.createElement('div');
+  modal.className = 'paper-preview-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'ফরম প্রিভিউ');
+  const title = formId === 'noticeReplyForm' ? 'নোটিশের জবাব — প্রিভিউ' : 'আবেদন — প্রিভিউ';
+  modal.innerHTML = '<div class="paper-preview-toolbar"><strong>' + title + '</strong><div><button type="button" class="secondary" data-preview-print>প্রিন্ট / PDF</button><button type="button" class="secondary" data-preview-close>বন্ধ করুন</button></div></div><div class="paper-preview-sheet"></div>';
+  modal.querySelector('.paper-preview-sheet').appendChild(clone);
+  document.body.appendChild(modal);
+  modal.querySelector('[data-preview-close]').onclick = () => modal.remove();
+  modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
+  modal.querySelector('[data-preview-print]').onclick = () => window.print();
+  document.addEventListener('keydown', function closePreview(event) {
+    if (event.key === 'Escape' && document.body.contains(modal)) {
+      modal.remove();
+      document.removeEventListener('keydown', closePreview);
+    }
+  });
+}
+document.addEventListener('click', event => {
+  const trigger = event.target.closest('[data-paper-preview]');
+  if (trigger) openPaperPreview(trigger.dataset.paperPreview);
+});
+
 function renderMemberLetters(m) {
   const host = $('memberLettersArea');
   if (!host) return;
   host.innerHTML = `
     <div class="formsection paper-form" id="memberLetterFormSection">
       <h3>আবেদন</h3>
-      <form id="memberLetterForm">
+      <form id="memberLetterForm" class="rub-paper-form">
+        ${"<div class=\"rub-pad-letterhead\" aria-label=\"রিপোর্টার্স ইউনিটি, বাঘাইছড়ির প্যাডের হেডার\">\n  <div class=\"rub-pad-logo\" aria-hidden=\"true\"><span>RUB</span><small>২০২৬</small></div>\n  <div class=\"rub-pad-heading\">\n    <p class=\"rub-bismillah\">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>\n    <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>\n    <h2>REPORTER'S UNITY, BAGHAICHARI (RUB)</h2>\n    <p class=\"rub-pad-slogan\">( অগ্রগামী সাংবাদিকদের সংগঠন )</p>\n    <p class=\"rub-pad-address\">বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা। প্রতিষ্ঠাকাল: ২০২৬</p>\n  </div>\n</div>\n<div class=\"rub-pad-rule\" aria-hidden=\"true\"></div>"}
         <label>তারিখ<input id="letterDate" type="date" value="${today()}" required></label>
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
         <label>বিষয়<input id="letterSubject" required></label><p>জনাব,</p>
@@ -933,13 +981,13 @@ function renderMemberLetters(m) {
         <p>অতএব,</p><label>সমাপনী বক্তব্য (ঐচ্ছিক)<textarea id="letterClosing" rows="2"></textarea></label>
         <p>বিনীত নিবেদক</p>
         <p>নাম: <b>${safe(m.fullName || '')}</b><br>পদবি: <b>${safe(organizationalRoleName(m.roleName))}</b><br>সদস্য নম্বর: <b>${safe(m.memberNo || '')}</b></p>
-        <button class="primary" type="submit">আবেদন জমা দিন</button>
+        <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="memberLetterForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">আবেদন জমা দিন</button></div>
       </form>
     </div>
     <div class="formsection paper-form" id="noticeReplyFormSection">
       <h3>নোটিশের জবাব</h3>
-      <form id="noticeReplyForm" class="showcause-paper">
-        <img class="showcause-letterhead" src="assets/rub-pad-header.webp" alt="রিপোর্টার্স ইউনিটি, বাঘাইছড়ি-এর মূল প্যাডের হেডার" style="display:block;width:100%;height:auto;margin:0 0 12px">
+      <form id="noticeReplyForm" class="showcause-paper rub-paper-form">
+        ${"<div class=\"rub-pad-letterhead\" aria-label=\"রিপোর্টার্স ইউনিটি, বাঘাইছড়ির প্যাডের হেডার\">\n  <div class=\"rub-pad-logo\" aria-hidden=\"true\"><span>RUB</span><small>২০২৬</small></div>\n  <div class=\"rub-pad-heading\">\n    <p class=\"rub-bismillah\">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>\n    <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>\n    <h2>REPORTER'S UNITY, BAGHAICHARI (RUB)</h2>\n    <p class=\"rub-pad-slogan\">( অগ্রগামী সাংবাদিকদের সংগঠন )</p>\n    <p class=\"rub-pad-address\">বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা। প্রতিষ্ঠাকাল: ২০২৬</p>\n  </div>\n</div>\n<div class=\"rub-pad-rule\" aria-hidden=\"true\"></div>"}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:12px">
           <label style="flex:1">সূত্র: <input id="replyReference" maxlength="120" style="width:100%"></label>
           <label style="width:150px">তারিখ: <input id="replyTopDate" type="date" value="${today()}" required style="width:100%"></label>
@@ -958,7 +1006,7 @@ function renderMemberLetters(m) {
         <p style="margin:14px 0">বিনীত নিবেদক</p>
         <label style="display:flex;align-items:center;gap:10px;margin:8px 0"> <span>নাম</span><input id="replyMemberName" value="${safe(m.fullName || '')}" readonly style="max-width:400px;flex:1"></label>
         <label style="display:flex;align-items:center;gap:10px;margin:8px 0"><span>পদবি</span><input id="replyMemberRole" value="${safe(organizationalRoleName(m.roleName))}" readonly style="max-width:400px;flex:1"></label>
-        <button class="primary" type="submit">নোটিশের জবাব জমা দিন</button>
+        <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="noticeReplyForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">নোটিশের জবাব জমা দিন</button></div>
       </form>
     </div>`;
   $('memberLetterForm').addEventListener('submit', async e => {
