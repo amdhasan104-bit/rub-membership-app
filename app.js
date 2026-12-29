@@ -1006,8 +1006,8 @@ function renderMemberLetters(m) {
         <div class="paper-inline-row paper-date-row"><label for="letterDate">তারিখ</label><input id="letterDate" type="date" value="${today()}" required></div>
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
         <div class="paper-inline-row paper-subject-row"><label for="letterSubject">বিষয়</label><input id="letterSubject" required></div><p>জনাব,</p>
-        <textarea id="letterBody" rows="12" required aria-label="আবেদন লিখুন"></textarea>
-        <p>অতএব,</p><textarea id="letterClosing" rows="2" aria-label="সমাপনী বক্তব্য লিখুন"></textarea>
+        <textarea id="letterBody" rows="1" required aria-label="আবেদন লিখুন"></textarea>
+        <p>অতএব,</p><textarea id="letterClosing" rows="1" aria-label="সমাপনী বক্তব্য লিখুন"></textarea>
         <p>বিনীত নিবেদক</p>
         <p>নাম: <b>${safe(m.fullName || '')}</b><br>পদবি: <b>${safe(organizationalRoleName(m.roleName))}</b><br>সদস্য নম্বর: <b>${safe(m.memberNo || '')}</b></p>
         <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="memberLetterForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">আবেদন জমা দিন</button></div>
@@ -1038,7 +1038,7 @@ function renderMemberLetters(m) {
           এর কারণ দর্শানোর জবাব প্রসঙ্গে।
         </p>
         <p style="margin:18px 0 8px">জনাব,</p>
-        <textarea id="replyBody" rows="12" required aria-label="কারণ দর্শানোর নোটিশের জবাব" placeholder="এখানে কারণ দর্শানোর নোটিশের জবাব লিখুন" style="display:block;width:100%;min-height:210px;border:7px solid #111;border-radius:0;padding:14px;box-sizing:border-box;font:inherit;resize:vertical"></textarea>
+        <textarea id="replyBody" rows="1" required aria-label="কারণ দর্শানোর নোটিশের জবাব" placeholder="এখানে কারণ দর্শানোর নোটিশের জবাব লিখুন" style="display:block;width:100%;border:7px solid #111;border-radius:0;padding:14px;box-sizing:border-box;font:inherit;resize:vertical"></textarea>
         <p style="margin:22px 0 18px;line-height:1.7">অতএব, মহোদয় সমীপে আমার বিনীত আবেদন আমার উক্ত অনাকাঙ্ক্ষিত ভুলের জন্য ক্ষমা করতে আপনার একান্ত মর্জি হয়।</p>
         <p style="margin:14px 0">বিনীত নিবেদক</p>
         <label style="display:flex;align-items:center;gap:10px;margin:8px 0"> <span>নাম</span><input id="replyMemberName" value="${safe(m.fullName || '')}" readonly style="max-width:400px;flex:1"></label>
