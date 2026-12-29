@@ -693,17 +693,13 @@ async function renderMember(m) {
     </div>
   `;
 
-  // These sections use independent Firestore reads. Load them concurrently
-  // so one slow collection does not hold up the rest of the member dashboard.
+  await renderMemberDirectory();
+  await renderIdCard(m);
   renderRenewalForm(m);
   renderMemberLetters(m);
-  await Promise.all([
-    renderMemberDirectory(),
-    renderIdCard(m),
-    renderMemberPayments(m),
-    renderMemberNotices(),
-    renderMemberLetterSubmissions()
-  ]);
+  await renderMemberPayments(m);
+  await renderMemberNotices();
+  await renderMemberLetterSubmissions();
 }
 
 async function compressIdCardPhoto(file) {
@@ -740,14 +736,12 @@ async function renderIdCard(m) {
   host.innerHTML = '<p class="empty">আইডি কার্ডের তথ্য লোড হচ্ছে...</p>';
   try {
     const requestQuery = query(collection(db, 'idCardRequests'), where('uid', '==', m.uid));
-    const [snapshot, cardSettingsSnap] = await Promise.all([
-      getDocs(requestQuery),
-      getDoc(doc(db, 'siteSettings', 'idCard'))
-    ]);
+    const snapshot = await getDocs(requestQuery);
     const requests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0));
     const approved = requests.find(r => r.status === 'approved');
     const pending = requests.find(r => r.status === 'pending');
+    const cardSettingsSnap = await getDoc(doc(db, 'siteSettings', 'idCard'));
     const cardSettings = cardSettingsSnap.exists() ? cardSettingsSnap.data() : {};
     const statusText = r => r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'পর্যালোচনাধীন';
     host.innerHTML = `
@@ -1321,41 +1315,26 @@ document.addEventListener('click', event => {
 });
 async function renderAdmin() {
   await loadAdminData();
-
-  // Keep the directory sync and trash cleanup in their original order, but
-  // run unrelated dashboard reads together to reduce total login wait time.
-  const maintenanceTask = (async () => {
-    try {
-      await syncMemberDirectory();
-      await purgeExpiredTrash();
-    } catch (error) {
-      console.error('Member directory sync or expired trash cleanup failed:', error);
-    }
-  })();
-
-  const committeeTask = (async () => {
-    try {
-      await loadCommitteeData();
-      renderCommitteeManagement();
-    } catch (error) {
-      console.error('Committee member list could not be loaded:', error);
-      $('committeeManagementList').textContent =
-        'কমিটির সদস্য তালিকা লোড করা যায়নি। ' + errorText(error);
-    }
-  })();
-
-  await Promise.all([
-    maintenanceTask,
-    committeeTask,
-    loadPublicCommittee(),
-    renderHomepageSettings(),
-    renderRenewalApplications(),
-    renderAdminMemberLetters(),
-    renderIdCardManagement()
-  ]);
-
+  try {
+    await syncMemberDirectory();
+    await purgeExpiredTrash();
+  } catch (error) {
+    console.error('Member directory sync or expired trash cleanup failed:', error);
+  }
+  try {
+    await loadCommitteeData();
+    renderCommitteeManagement();
+  } catch (error) {
+    console.error('Committee member list could not be loaded:', error);
+    $('committeeManagementList').textContent =
+      'কমিটির সদস্য তালিকা লোড করা যায়নি। ' + errorText(error);
+  }
+  await loadPublicCommittee();
+  await renderHomepageSettings();
   renderAdminSummary();
   renderPending();
+  await renderRenewalApplications();
+  await renderAdminMemberLetters();
   renderMemberList();
   renderTrash();
   renderPositionSettings();
@@ -1365,6 +1344,7 @@ async function renderAdmin() {
   renderMemberChangeManagement();
   renderNoticeManagement();
   renderFinancialReports();
+  await renderIdCardManagement();
 }
 
 async function loadAdminData() {
