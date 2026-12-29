@@ -1160,3 +1160,43 @@ button.danger:hover {
   }
   #printCard, #printCard * { visibility: visible !important; }
 }
+
+
+/* ID card print: force a single A4 portrait sheet. */
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  html, body {
+    width: 190mm !important;
+    min-width: 190mm !important;
+    min-height: 277mm !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body > *:not(#printCard) { display: none !important; }
+  #printCard {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    box-sizing: border-box !important;
+    width: 190mm !important;
+    max-width: 190mm !important;
+    min-height: 277mm !important;
+    height: 277mm !important;
+    margin: 0 !important;
+    padding: 10mm !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    page-break-before: avoid !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-before: avoid-page !important;
+    break-after: avoid-page !important;
+    break-inside: avoid-page !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  #printCard, #printCard * { visibility: visible !important; }
+}
