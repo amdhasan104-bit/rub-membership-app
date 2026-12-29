@@ -1452,3 +1452,156 @@ button.danger:hover {
   }
   #printCard, #printCard * { visibility: visible !important; }
 }
+
+
+/* Portrait ID card: 3in wide x 5in tall, top-centered on an A4 print page. */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html, body {
+    width: 210mm !important;
+    min-width: 210mm !important;
+    max-width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  body {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding-top: 0 !important;
+    box-sizing: border-box !important;
+  }
+  body > *:not(#printCard) { display: none !important; }
+  #printCard {
+    display: grid !important;
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 3in !important;
+    box-sizing: border-box !important;
+    width: 3in !important;
+    min-width: 3in !important;
+    max-width: 3in !important;
+    height: 5in !important;
+    min-height: 5in !important;
+    max-height: 5in !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 17mm 40mm 10mm minmax(0, 1fr) 15mm !important;
+    grid-template-areas:
+      "head"
+      "photo"
+      "name"
+      "details"
+      "sign" !important;
+    align-content: stretch !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    gap: 1mm !important;
+    margin: 0 !important;
+    padding: 3mm !important;
+    border: 1.2mm solid #087f78 !important;
+    border-radius: 3mm !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    page-break-before: avoid !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-before: avoid-page !important;
+    break-after: avoid-page !important;
+    break-inside: avoid-page !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  #printCard .id-card-header {
+    grid-area: head !important;
+    display: grid !important;
+    grid-template-columns: 13mm minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    height: 17mm !important;
+    gap: 1mm !important;
+    align-items: center !important;
+  }
+  #printCard .id-card-logo {
+    width: 12mm !important;
+    height: 12mm !important;
+    object-fit: contain !important;
+  }
+  #printCard .id-card-heading { padding: 0 !important; min-width: 0 !important; }
+  #printCard .id-card-heading h3 {
+    font-size: 10pt !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+  }
+  #printCard .id-card-heading .id-card-label {
+    margin-top: 1mm !important;
+    font-size: 9pt !important;
+    line-height: 1.1 !important;
+  }
+  #printCard > .id-card-photo,
+  #printCard > .id-card-photo-placeholder {
+    grid-area: photo !important;
+    width: 30mm !important;
+    height: 38mm !important;
+    max-width: 30mm !important;
+    max-height: 38mm !important;
+    margin: 0 auto !important;
+    object-fit: cover !important;
+    border-radius: 1mm !important;
+  }
+  #printCard .id-card-member-name {
+    grid-area: name !important;
+    align-self: stretch !important;
+    font-size: 11pt !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+    text-align: center !important;
+    overflow-wrap: anywhere !important;
+  }
+  #printCard .id-card-member-name:before {
+    width: 100% !important;
+    margin: 0 auto 1mm !important;
+  }
+  #printCard .id-card-details {
+    grid-area: details !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    display: grid !important;
+    align-content: center !important;
+    gap: 2mm !important;
+  }
+  #printCard .id-card-details p {
+    display: grid !important;
+    grid-template-columns: 27mm 3mm minmax(0, 1fr) !important;
+    gap: .5mm !important;
+    margin: 0 !important;
+    font-size: 8pt !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+  }
+  #printCard .id-card-details p b { font-weight: 700 !important; }
+  #printCard .id-card-details p span:nth-child(2) { text-align: center !important; }
+  #printCard .id-card-sign {
+    grid-area: sign !important;
+    min-height: 0 !important;
+    height: 15mm !important;
+    margin: 0 !important;
+    padding: 1mm 0 0 !important;
+    gap: 1mm !important;
+    justify-content: end !important;
+  }
+  #printCard .id-card-signature-image {
+    width: 35mm !important;
+    height: 8mm !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+  }
+  #printCard .id-card-sign span {
+    width: 75% !important;
+    padding-top: 1mm !important;
+    font-size: 7pt !important;
+    line-height: 1.1 !important;
+  }
+  #printCard, #printCard * { visibility: visible !important; }
+}
