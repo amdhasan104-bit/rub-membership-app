@@ -1090,3 +1090,45 @@ button.danger:hover {
   .id-card{box-sizing:border-box}
   .id-card-logo,.id-card-signature-image{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+
+/* ID card: centered, prominent title; compact logo; restore separator below photo. */
+.id-card-header{
+  display:block;
+  position:relative;
+  min-height:58px;
+  padding:0 4px;
+}
+.id-card-logo{
+  position:absolute;
+  left:0;
+  top:0;
+  width:34px;
+  height:34px;
+}
+.id-card-heading{
+  width:100%;
+  text-align:center;
+  padding:0 24px;
+  box-sizing:border-box;
+}
+.id-card-heading h3{
+  font-size:16px;
+  line-height:1.4;
+  text-align:center;
+}
+.id-card-heading .id-card-label{
+  margin:3px 0 0;
+  font-size:17px;
+  line-height:1.4;
+  font-weight:900;
+  text-align:center;
+  letter-spacing:.35px;
+}
+.id-card-member-name:before{
+  content:"";
+  display:block;
+  width:86px;
+  margin:0 auto 5px;
+  border-top:1px solid #17324d;
+}
