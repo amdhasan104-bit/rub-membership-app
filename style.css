@@ -1010,3 +1010,38 @@ button.danger:hover {
   margin:0;
   min-height:1.5em;
 }
+
+
+/* Application reference and date: both left aligned above বরাবর. */
+.rub-paper-form .paper-application-reference-row,
+.rub-paper-form .paper-application-date-row{
+  justify-content:flex-start;
+  width:100%;
+}
+.rub-paper-form .paper-application-reference-row input{flex:0 1 300px}
+.rub-paper-form .paper-application-date-row input{flex:0 1 210px}
+/* Notice reply: reference on the left and date on the right in one row. */
+.rub-paper-form .paper-reference-date-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  width:100%;
+}
+.rub-paper-form .paper-reference-cell,
+.rub-paper-form .paper-date-cell{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.rub-paper-form .paper-reference-cell{flex:1 1 55%}
+.rub-paper-form .paper-reference-cell input{flex:1 1 auto;min-width:0}
+.rub-paper-form .paper-date-cell{flex:0 1 42%;justify-content:flex-end}
+.rub-paper-form .paper-date-cell input{flex:0 1 190px;min-width:0}
+@media(max-width:600px){
+  .rub-paper-form .paper-reference-date-row{gap:8px}
+  .rub-paper-form .paper-reference-cell,
+  .rub-paper-form .paper-date-cell{gap:5px}
+  .rub-paper-form .paper-date-cell input{flex:1 1 125px}
+}
