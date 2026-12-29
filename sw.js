@@ -57,27 +57,28 @@ self.addEventListener('fetch', event => {
   // the background. This avoids making every page visit wait for the network.
   // The versioned URL is checked first; the unversioned precache is the
   // fallback for the first visit after a cache-version update.
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const canonicalPath = url.pathname.endsWith('/')
-      ? './index.html'
-      : '.' + url.pathname;
-    const cached = await cache.match(event.request) || await cache.match(canonicalPath);
-
-    const refresh = fetch(event.request).then(response => {
+  const cachePromise = caches.open(CACHE);
+  const refreshPromise = cachePromise.then(cache =>
+    fetch(event.request).then(response => {
       if (response && response.ok) {
         return cache.put(event.request, response.clone()).then(() => response);
       }
       return response;
-    });
+    })
+  );
+  // Register the background refresh while the fetch event is still active.
+  event.waitUntil(refreshPromise.catch(() => undefined));
 
-    if (cached) {
-      event.waitUntil(refresh.catch(() => undefined));
-      return cached;
-    }
+  event.respondWith((async () => {
+    const cache = await cachePromise;
+    const canonicalPath = url.pathname.endsWith('/')
+      ? './index.html'
+      : '.' + url.pathname;
+    const cached = await cache.match(event.request) || await cache.match(canonicalPath);
+    if (cached) return cached;
 
     try {
-      return await refresh;
+      return await refreshPromise;
     } catch (error) {
       const fallback = await cache.match(canonicalPath);
       if (fallback) return fallback;
