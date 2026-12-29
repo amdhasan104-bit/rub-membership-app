@@ -990,3 +990,23 @@ button.danger:hover {
 .paper-preview-sheet .rub-paper-form > .paper-inline-row{
   break-inside:avoid;
 }
+
+/* Keep the closing statement input on the same line as “অতএব,”. */
+.rub-paper-form .paper-closing-row{align-items:flex-start;gap:9px}
+.rub-paper-form .paper-closing-row label{padding-top:7px}
+.rub-paper-form .paper-closing-row textarea{
+  display:block;
+  flex:1 1 auto;
+  width:auto;
+  min-width:0;
+  min-height:40px;
+  margin:0;
+}
+.paper-preview-sheet .paper-closing-row{align-items:flex-start}
+.paper-preview-sheet .paper-closing-row .paper-text-content{
+  flex:1 1 auto;
+  width:auto;
+  min-width:0;
+  margin:0;
+  min-height:1.5em;
+}
