@@ -960,3 +960,33 @@ button.danger:hover {
 .paper-preview-sheet .rub-paper-form input[type=date]::-webkit-calendar-picker-indicator{display:none!important}
 .paper-preview-sheet .rub-paper-form textarea{resize:none!important}
 @media(max-width:600px){.rub-pad-letterhead{grid-template-columns:76px minmax(0,1fr);gap:6px}.rub-pad-logo{width:74px;height:74px}.rub-pad-heading .rub-bismillah{font-size:12px}.rub-pad-heading .rub-pad-slogan{font-size:10px}.rub-pad-heading .rub-pad-address{font-size:9px}.paper-date-row input{flex-basis:165px}}
+
+
+/* Application text flows with the amount typed; preview uses real flowing text blocks. */
+.rub-paper-form textarea{
+  height:auto;
+  min-height:88px;
+  overflow:hidden;
+  resize:vertical;
+  box-sizing:border-box;
+}
+.rub-paper-form #letterBody,
+.rub-paper-form #letterClosing,
+.rub-paper-form #replyBody{white-space:pre-wrap;line-height:1.65}
+.paper-preview-sheet .paper-text-content{
+  display:block;
+  width:100%;
+  min-height:1.5em;
+  margin:8px 0 14px;
+  color:#111;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.65;
+  font:inherit;
+}
+.paper-preview-sheet .paper-text-content:empty{min-height:0;margin:0}
+.paper-preview-sheet .rub-paper-form > p,
+.paper-preview-sheet .rub-paper-form > .paper-inline-row{
+  break-inside:avoid;
+}
