@@ -1897,3 +1897,12 @@ button.danger:hover {
   justify-content: center;
   box-sizing: border-box;
 }
+
+/* Keep both role navigation bars in the same stable row below the site header. */
+#memberPortalNav {
+  position: relative !important;
+  top: auto !important;
+  margin: 14px auto 12px !important;
+  width: min(100% - 32px, 1180px);
+  justify-content: center;
+}
