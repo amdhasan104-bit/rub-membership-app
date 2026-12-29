@@ -605,6 +605,7 @@ async function renderUser(user) {
     $('memberState').textContent = 'প্রশাসনিক ড্যাশবোর্ড';
     $('adminArea').hidden = false;
     await renderAdmin();
+    applyPortalPageFromUrl();
     return;
   }
 
@@ -639,6 +640,7 @@ async function renderUser(user) {
   $('memberArea').hidden = false;
   $('memberPortalNav').hidden = false;
   await renderMember(m);
+  applyPortalPageFromUrl();
 }
 
 // Member dashboard
@@ -1292,16 +1294,24 @@ function showPortalNavigationPage(targetId) {
   }
 }
 
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-scroll-target]');
-  if (!button) return;
-  const targetId = button.dataset.scrollTarget;
+function applyPortalPageFromUrl() {
+  const targetId = new URLSearchParams(window.location.search).get('page');
+  if (!targetId) return;
   showPortalNavigationPage(targetId);
-  button.closest('.nav-dropdown')?.removeAttribute('open');
   document.querySelectorAll('.portal-nav [aria-current="page"]').forEach(item => item.removeAttribute('aria-current'));
-  button.setAttribute('aria-current', 'page');
-  button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const activeItem = Array.from(document.querySelectorAll('[data-page-target]'))
+    .find(item => item.dataset.pageTarget === targetId);
+  if (activeItem) activeItem.setAttribute('aria-current', 'page');
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-page-target]');
+  if (!button) return;
+  const targetId = button.dataset.pageTarget;
+  if (!targetId) return;
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set('page', targetId);
+  window.location.assign(nextUrl.href);
 });
 async function renderAdmin() {
   await loadAdminData();
