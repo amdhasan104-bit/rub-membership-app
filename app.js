@@ -987,8 +987,8 @@ function renderMemberLetters(m) {
         <div class="paper-inline-row paper-date-row"><label for="letterDate">তারিখ</label><input id="letterDate" type="date" value="${today()}" required></div>
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
         <div class="paper-inline-row paper-subject-row"><label for="letterSubject">বিষয়</label><input id="letterSubject" required></div><p>জনাব,</p>
-        <textarea id="letterBody" rows="12" required aria-label="আবেদনের বিবরণ"></textarea>
-        <p>অতএব,</p><textarea id="letterClosing" rows="2" aria-label="সমাপনী বক্তব্য (ঐচ্ছিক)"></textarea>
+        <textarea id="letterBody" rows="12" required aria-label="আবেদন লিখুন"></textarea>
+        <p>অতএব,</p><textarea id="letterClosing" rows="2" aria-label="সমাপনী বক্তব্য লিখুন"></textarea>
         <p>বিনীত নিবেদক</p>
         <p>নাম: <b>${safe(m.fullName || '')}</b><br>পদবি: <b>${safe(organizationalRoleName(m.roleName))}</b><br>সদস্য নম্বর: <b>${safe(m.memberNo || '')}</b></p>
         <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="memberLetterForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">আবেদন জমা দিন</button></div>
