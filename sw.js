@@ -1,5 +1,5 @@
 
-const CACHE = 'rub-shell-v8';
+const CACHE = 'rub-shell-v9';
 
 const FILES = [
   './',
@@ -28,6 +28,21 @@ self.addEventListener('activate', event => {
         )
       )
       .then(() => self.clients.claim())
+  );
+});
+
+// Clear only application-owned transient saved-data caches. Keep the
+// static shell cache intact so the portal remains fast and available offline.
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'CLEAR_SAVED_DATA_CACHE') return;
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys
+          .filter(key => key.startsWith('rub-user-data-'))
+          .map(key => caches.delete(key))
+      )
+    )
   );
 });
 
