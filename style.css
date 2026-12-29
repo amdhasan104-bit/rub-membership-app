@@ -1656,3 +1656,49 @@ button.danger:hover {
     text-align: center !important;
   }
 }
+
+
+/* Final ID-card print header: organization title sits beside the logo;
+   the card label is centered on its own line above the member photo. */
+@media print {
+  #printCard {
+    grid-template-rows: 22mm 40mm 10mm minmax(0, 1fr) 15mm !important;
+  }
+  #printCard .id-card-header {
+    height: 22mm !important;
+    min-height: 22mm !important;
+    padding: 2mm 0 0 14mm !important;
+    overflow: visible !important;
+  }
+  #printCard .id-card-logo {
+    left: 0 !important;
+    top: 2mm !important;
+    width: 12mm !important;
+    height: 12mm !important;
+  }
+  #printCard .id-card-heading {
+    width: 100% !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+  #printCard .id-card-heading h3 {
+    width: 100% !important;
+    margin: 1mm 0 0 !important;
+    font-size: 14pt !important;
+    line-height: 1.3 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+  }
+  #printCard .id-card-heading .id-card-label {
+    position: relative !important;
+    left: -14mm !important;
+    width: calc(100% + 14mm) !important;
+    margin: 1.5mm 0 0 !important;
+    font-size: 11pt !important;
+    line-height: 1.2 !important;
+    font-weight: 900 !important;
+    text-align: center !important;
+  }
+}
