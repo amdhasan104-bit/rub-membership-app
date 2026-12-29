@@ -933,3 +933,30 @@ button.danger:hover {
   .paper-preview-sheet { max-width:none !important; min-height:0 !important; margin:0 !important; padding:10mm !important; box-shadow:none !important; }
   .paper-preview-sheet .paper-form-actions { display:none !important; }
 }
+
+
+/* Exact emblem and aligned paper fields */
+.rub-pad-letterhead{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:10px;padding:5px 0 9px;background:#fff;color:#111;font-family:'Noto Sans Bengali',sans-serif}
+.rub-pad-logo{display:block;width:108px;height:108px;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.rub-pad-heading{text-align:center;min-width:0}
+.rub-pad-heading p,.rub-pad-heading h1,.rub-pad-heading h2{margin:2px 0}
+.rub-pad-heading .rub-bismillah{font-size:15px;font-weight:700;line-height:1.5;color:#111}
+.rub-pad-heading h1{color:#a71920;font-size:clamp(18px,3.6vw,25px);font-weight:800;line-height:1.35}
+.rub-pad-heading h2{color:#171717;font:700 clamp(10px,2vw,15px)/1.35 Arial,sans-serif;letter-spacing:.2px}
+.rub-pad-heading .rub-pad-slogan{font-size:12px;font-weight:700;color:#171717}
+.rub-pad-heading .rub-pad-address{font-size:11px;line-height:1.5;color:#171717}
+.rub-pad-rule{height:2px;width:100%;background:#111;margin:2px 0 15px}
+.paper-inline-row{display:flex;align-items:center;gap:9px;margin:9px 0 14px;min-height:34px}
+.paper-inline-row label{display:inline-block;white-space:nowrap;margin:0;font-weight:600}
+.paper-inline-row input{min-width:0;flex:1;width:auto;max-width:none;margin:0}
+.paper-date-row{justify-content:flex-end}
+.paper-date-row input{flex:0 1 210px}
+.paper-subject-row input{flex:1}
+.paper-reference-row input{flex:0 1 300px}
+.rub-paper-form textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0 14px}
+.paper-preview-sheet .rub-paper-form input,.paper-preview-sheet .rub-paper-form textarea,.paper-preview-sheet .rub-paper-form select,
+@media print{.rub-paper-form input,.rub-paper-form textarea,.rub-paper-form select{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;color:#111!important;padding:2px 0!important;appearance:none!important;-webkit-appearance:none!important}.rub-paper-form input[type=date]::-webkit-calendar-picker-indicator{display:none!important}.rub-paper-form textarea{resize:none!important}.rub-pad-letterhead{background:transparent!important}.rub-pad-logo{background:transparent!important}}
+.paper-preview-sheet .rub-paper-form input,.paper-preview-sheet .rub-paper-form textarea,.paper-preview-sheet .rub-paper-form select{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;color:#111!important;padding:2px 0!important;appearance:none!important;-webkit-appearance:none!important}
+.paper-preview-sheet .rub-paper-form input[type=date]::-webkit-calendar-picker-indicator{display:none!important}
+.paper-preview-sheet .rub-paper-form textarea{resize:none!important}
+@media(max-width:600px){.rub-pad-letterhead{grid-template-columns:76px minmax(0,1fr);gap:6px}.rub-pad-logo{width:74px;height:74px}.rub-pad-heading .rub-bismillah{font-size:12px}.rub-pad-heading .rub-pad-slogan{font-size:10px}.rub-pad-heading .rub-pad-address{font-size:9px}.paper-date-row input{flex-basis:165px}}
