@@ -1947,3 +1947,35 @@ button.danger:hover {
 #dashboard > #memberPortalNav > button { list-style: none; }
 #dashboard > #memberPortalNav::before,
 #dashboard > #memberPortalNav::after { content: none !important; }
+
+
+/* Member menu shares the exact header-adjacent navigation row with the admin menu. */
+body > #memberPortalNav {
+  display: flex;
+  position: relative;
+  inset: auto;
+  z-index: 40;
+  width: min(calc(100% - 24px), 1180px);
+  max-width: 1180px;
+  margin: 0 auto 12px;
+  padding: 10px 0 12px;
+  justify-content: center;
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  visibility: visible;
+  opacity: 1;
+}
+body > #memberPortalNav[hidden] { display: none !important; }
+@media (max-width: 520px) {
+  body > #memberPortalNav {
+    width: calc(100% - 16px);
+    gap: 5px;
+    justify-content: flex-start;
+  }
+  body > #memberPortalNav > button,
+  body > #memberPortalNav .nav-dropdown > summary {
+    font-size: 11px;
+    padding: 7px 8px;
+  }
+}
