@@ -1454,7 +1454,7 @@ button.danger:hover {
 }
 
 
-/* Portrait ID card: 3in wide x 5in tall, top-centered on an A4 print page. */
+/* Portrait ID card: 3.5in wide x 6in tall, top-centered 1in below the A4 page top. */
 @media print {
   @page { size: A4 portrait; margin: 0; }
   html, body {
@@ -1471,7 +1471,7 @@ button.danger:hover {
     display: flex !important;
     align-items: flex-start !important;
     justify-content: center !important;
-    padding-top: 0 !important;
+    padding-top: 1in !important;
     box-sizing: border-box !important;
   }
   body > *:not(#printCard) { display: none !important; }
@@ -1479,14 +1479,14 @@ button.danger:hover {
     display: grid !important;
     position: relative !important;
     inset: auto !important;
-    flex: 0 0 3in !important;
+    flex: 0 0 3.5in !important;
     box-sizing: border-box !important;
-    width: 3in !important;
-    min-width: 3in !important;
-    max-width: 3in !important;
-    height: 5in !important;
-    min-height: 5in !important;
-    max-height: 5in !important;
+    width: 3.5in !important;
+    min-width: 3.5in !important;
+    max-width: 3.5in !important;
+    height: 6in !important;
+    min-height: 6in !important;
+    max-height: 6in !important;
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: 17mm 40mm 10mm minmax(0, 1fr) 15mm !important;
     grid-template-areas:
