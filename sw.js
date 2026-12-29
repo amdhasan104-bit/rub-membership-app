@@ -1,5 +1,5 @@
 
-const CACHE = 'rub-shell-v29';
+const CACHE = 'rub-shell-v30';
 
 const FILES = [
   './',
@@ -53,26 +53,35 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Always check the network first for app.js
-  if (url.pathname.endsWith('/app.js')) {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then(cache =>
-              cache.put(event.request, copy)
-            );
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
+  // Serve the cached application shell immediately, then refresh it in
+  // the background. This avoids making every page visit wait for the network.
+  // The versioned URL is checked first; the unversioned precache is the
+  // fallback for the first visit after a cache-version update.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const canonicalPath = url.pathname.endsWith('/')
+      ? './index.html'
+      : '.' + url.pathname;
+    const cached = await cache.match(event.request) || await cache.match(canonicalPath);
 
-  event.respondWith(
-    caches.match(event.request)
-      .then(cached => cached || fetch(event.request))
-  );
+    const refresh = fetch(event.request).then(response => {
+      if (response && response.ok) {
+        return cache.put(event.request, response.clone()).then(() => response);
+      }
+      return response;
+    });
+
+    if (cached) {
+      event.waitUntil(refresh.catch(() => undefined));
+      return cached;
+    }
+
+    try {
+      return await refresh;
+    } catch (error) {
+      const fallback = await cache.match(canonicalPath);
+      if (fallback) return fallback;
+      throw error;
+    }
+  })());
 });
