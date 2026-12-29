@@ -947,6 +947,17 @@ async function renderHomepageSettings() {
   $('sitePresidentPhone').value = data.presidentPhone || '';
   $('siteSecretaryName').value = data.secretaryName || '';
   $('siteSecretaryPhone').value = data.secretaryPhone || '';
+  const hasPublishedData = Boolean(
+    data.aboutText || data.presidentName || data.presidentPhone ||
+    data.secretaryName || data.secretaryPhone || data.presidentPhoto || data.secretaryPhoto
+  );
+  $('homepageSettingsEditor').hidden = hasPublishedData;
+  $('editHomepageSettings').hidden = !hasPublishedData;
+  $('editHomepageSettings').onclick = () => {
+    $('homepageSettingsEditor').hidden = false;
+    $('editHomepageSettings').hidden = true;
+    $('homepageSettingsEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   $('saveHomepageSettings').onclick = saveHomepageSettings;
 }
 
@@ -972,8 +983,10 @@ async function saveHomepageSettings() {
     $('siteSecretaryPhone').value = '';
     $('sitePresidentPhotoFile').value = '';
     $('siteSecretaryPhotoFile').value = '';
-    $('homepageSettingsStatus').textContent = 'তথ্য সংরক্ষিত ও প্রকাশিত হয়েছে; ইনপুট ফরম খালি করা হয়েছে।';
-    message('হোমপেজের তথ্য প্রকাশ হয়েছে এবং ইনপুট ফরম খালি করা হয়েছে।');
+    $('homepageSettingsEditor').hidden = true;
+    $('editHomepageSettings').hidden = false;
+    $('homepageSettingsStatus').textContent = 'তথ্য সংরক্ষিত ও প্রকাশিত হয়েছে। পরিবর্তন করতে “হোমপেজের তথ্য সম্পাদনা” বাটনে চাপ দিন।';
+    message('হোমপেজের তথ্য প্রকাশ হয়েছে।');
   } catch (error) { message(errorText(error), true); }
 }
 
@@ -1372,9 +1385,14 @@ function renderMemberList() {
     : '<p class="empty">কোনো সদস্য পাওয়া যায়নি।</p>';
 
   $('memberList').querySelectorAll('[data-select-member]').forEach(b => {
-    b.onclick = () => {
+    b.onclick = async () => {
       selectedMemberId = b.dataset.selectMember;
-      renderSelectedMember();
+      try {
+        await renderSelectedMember();
+        $('adminMemberChangeSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (error) {
+        message('সদস্যের প্রোফাইল খোলা যায়নি: ' + errorText(error), true);
+      }
     };
   });
   $('memberList').querySelectorAll('[data-trash-member]').forEach(b => {
@@ -1618,7 +1636,7 @@ function renderMemberChangeManagement() {
     '<p class="hint">সদস্য তালিকা থেকে “প্রোফাইল ও ব্যবস্থাপনা” নির্বাচন করুন।</p>';
 }
 
-async function renderSelectedMember() {
+async async function renderSelectedMember() {
   const m = allMembers.find(x => x.id === selectedMemberId);
   if (!m) return;
 
