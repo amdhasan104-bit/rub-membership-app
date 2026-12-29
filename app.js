@@ -1129,6 +1129,7 @@ async function renderAdmin() {
   renderAdminSummary();
   renderPending();
   await renderRenewalApplications();
+  await renderAdminMemberLetters();
   renderMemberList();
   renderTrash();
   renderPositionSettings();
