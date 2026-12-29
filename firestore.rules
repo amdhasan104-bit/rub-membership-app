@@ -176,6 +176,37 @@ service cloud.firestore {
         && (!changed.hasAny(['officeReviewedBy']) || request.resource.data.officeReviewedBy == request.auth.uid);
     }
 
+    match /applicationLetters/{applicationId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','memberNo','fullName','roleName','applicationDate','subject','body','closing','status','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved'
+        && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 1000
+        && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 500000
+        && request.resource.data.closing is string && request.resource.data.closing.size() <= 10000
+        && request.resource.data.applicationDate is string && request.resource.data.applicationDate.size() <= 20
+        && request.resource.data.status == 'pending' && request.resource.data.createdAt is timestamp;
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if false;
+    }
+    match /noticeReplies/{replyId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','memberNo','fullName','roleName','reference','replyDate','showCauseMemo','showCauseDate','subject','body','status','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved'
+        && request.resource.data.reference is string && request.resource.data.reference.size() <= 120
+        && request.resource.data.replyDate is string && request.resource.data.replyDate.size() <= 20
+        && request.resource.data.showCauseMemo is string && request.resource.data.showCauseMemo.size() <= 120
+        && request.resource.data.showCauseDate is string && request.resource.data.showCauseDate.size() <= 20
+        && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 1000
+        && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 500000
+        && request.resource.data.status == 'pending' && request.resource.data.createdAt is timestamp;
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if false;
+    }
+
     match /members/{uid} {
       allow create: if signedIn()
         && request.auth.uid == uid
