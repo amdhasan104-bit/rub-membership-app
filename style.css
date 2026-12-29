@@ -1906,3 +1906,21 @@ button.danger:hover {
   width: min(100% - 32px, 1180px);
   justify-content: center;
 }
+
+
+/* Ensure the member navigation is rendered after an approved member signs in. */
+#memberPortalNav:not([hidden]) {
+  display: flex !important;
+  position: relative !important;
+  top: auto !important;
+  z-index: 25 !important;
+  width: calc(100% - 32px) !important;
+  max-width: 1180px !important;
+  margin: 14px auto 12px !important;
+  padding: 10px 0 14px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#memberPortalNav[hidden] {
+  display: none !important;
+}
