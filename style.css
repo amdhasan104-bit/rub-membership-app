@@ -1145,3 +1145,18 @@ button.danger:hover {
   margin:0 auto 5px;
   border-top:1px solid #17324d;
 }
+
+
+/* Print only the detached member ID card, avoiding blank pages from portal layout. */
+@media print {
+  @page { size: 85mm 54mm; margin: 0; }
+  html, body { width: 85mm !important; min-height: 54mm !important; margin: 0 !important; padding: 0 !important; }
+  body > *:not(#printCard) { display: none !important; }
+  #printCard {
+    display: block !important; position: static !important; box-sizing: border-box !important;
+    width: 85mm !important; max-width: 85mm !important; min-height: 54mm !important;
+    margin: 0 !important; padding: 3mm !important; overflow: hidden !important;
+    page-break-inside: avoid !important; break-inside: avoid !important;
+  }
+  #printCard, #printCard * { visibility: visible !important; }
+}
