@@ -129,6 +129,11 @@ function categoryName(v) {
   return categories[v] || v || 'নির্ধারিত নয়';
 }
 
+function organizationalRoleName(v) {
+  const role = String(v || '').trim();
+  return !role || role === 'সাধারণ সদস্য' ? 'পদ নির্ধারিত হয়নি' : role;
+}
+
 function dateValue(v) {
   if (!v) return 'উল্লেখ নেই';
   if (v.toDate) return v.toDate().toLocaleDateString('bn-BD');
@@ -351,7 +356,7 @@ $('registerForm').addEventListener('submit', async e => {
       appliedCategory: $('category').value,
       category: null,
       role: 'member',
-      roleName: 'সাধারণ সদস্য',
+      roleName: '',
       monthlyDues: null,
       documents: {
         submissionMethod: 'in_person', verified: false,
@@ -624,7 +629,7 @@ async function renderMemberDirectory() {
       const members = rows.filter(m => m.category === category);
       return members.length ? '<div class="formsection"><h4>' + categoryName(category) + ' (' + members.length.toLocaleString('bn-BD') + ')</h4>' +
         members.map(m => '<div class="profilebox"><b>' + safe(m.fullName) + '</b><p>সদস্য নম্বর: ' + safe(m.memberNo) + '</p>' +
-          '<p>সাংগঠনিক পদ: ' + safe(m.roleName || 'সাধারণ সদস্য') + '</p>' +
+          '<p>সাংগঠনিক পদ: ' + safe(organizationalRoleName(m.roleName)) + '</p>' +
           (m.mediaName ? '<p>গণমাধ্যম: ' + safe(m.mediaName) + '</p>' : '') + '</div>').join('') + '</div>' : '';
     }).join('') : '<p class="empty">এখনো কোনো অনুমোদিত সদস্য প্রকাশ করা হয়নি।</p>';
   } catch (error) { host.textContent = 'সদস্য তালিকা লোড করা যায়নি। ' + errorText(error); }
@@ -637,7 +642,7 @@ async function syncMemberDirectory() {
     records.slice(offset, offset + 400).forEach(m => {
       batch.set(doc(db, 'memberDirectory', m.id), {
         uid: m.id, fullName: m.fullName || '', memberNo: m.memberNo || '',
-        category: m.category || '', roleName: m.roleName || 'সাধারণ সদস্য',
+        category: m.category || '', roleName: m.roleName || '',
         mediaName: m.mediaName || '', active: m.status === 'approved' && !m.deletedAt,
         updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid
       });
@@ -656,7 +661,7 @@ async function renderMember(m) {
       <p>জন্ম তারিখ: ${safe(m.birthDate)}</p>
       <p>গণমাধ্যম: ${safe(m.mediaName)}</p>
       <p>গণমাধ্যমে পদবি: ${safe(m.mediaDesignation)}</p>
-      <p>সাংগঠনিক পদ: ${safe(m.roleName || 'সাধারণ সদস্য')}</p>
+      <p>সাংগঠনিক পদ: ${safe(organizationalRoleName(m.roleName))}</p>
       <p>সদস্য ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
       <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
       <p>বর্তমান ঠিকানা: ${safe(m.presentAddress)}</p>
@@ -1171,7 +1176,7 @@ async function approve(uid) {
       uid,
       type: 'approval',
       newCategory: m.appliedCategory || 'associate',
-      newRole: 'সাধারণ সদস্য',
+      newRole: '',
       decisionReference: 'প্রাথমিক অনুমোদন',
       changedBy: auth.currentUser.uid,
       changedAt: serverTimestamp()
