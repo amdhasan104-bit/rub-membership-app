@@ -179,8 +179,13 @@ function prepareTwoPagePrint(sourceForm, kind) {
   sourceControls.forEach((control, index) => {
     const copy = clonedControls[index];
     if (!copy) return;
-    if (control.tagName === 'TEXTAREA') copy.textContent = control.value;
-    else if (control.tagName === 'SELECT') {
+    if (control.tagName === 'TEXTAREA') {
+      const flowingText = document.createElement('div');
+      flowingText.className = 'paper-text-content';
+      flowingText.textContent = control.value;
+      flowingText.setAttribute('aria-label', control.getAttribute('aria-label') || 'লিখিত বিবরণ');
+      copy.replaceWith(flowingText);
+    } else if (control.tagName === 'SELECT') {
       Array.from(copy.options).forEach((option, optionIndex) => {
         option.selected = control.options[optionIndex]?.selected || false;
       });
@@ -919,6 +924,20 @@ async function renderMemberNotices() {
 }
 
 
+function fitPaperTextarea(textarea) {
+  if (!textarea || textarea.dataset.autoFlowBound === '1') return;
+  textarea.dataset.autoFlowBound = '1';
+  const resize = () => {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.max(88, textarea.scrollHeight) + 'px';
+  };
+  textarea.addEventListener('input', resize);
+  resize();
+}
+function bindPaperAutoFlow(form) {
+  if (!form) return;
+  form.querySelectorAll('textarea').forEach(fitPaperTextarea);
+}
 function openPaperPreview(formId) {
   const source = $(formId);
   if (!source) return;
@@ -1027,6 +1046,8 @@ function renderMemberLetters(m) {
         <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="noticeReplyForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">নোটিশের জবাব জমা দিন</button></div>
       </form>
     </div>`;
+  bindPaperAutoFlow($('memberLetterForm'));
+  bindPaperAutoFlow($('noticeReplyForm'));
   $('memberLetterForm').addEventListener('submit', async e => {
     e.preventDefault();
     try {
