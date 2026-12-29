@@ -1304,14 +1304,27 @@ function applyPortalPageFromUrl() {
   if (activeItem) activeItem.setAttribute('aria-current', 'page');
 }
 
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-page-target]');
-  if (!button) return;
-  const targetId = button.dataset.pageTarget;
+function navigatePortalPage(targetId) {
   if (!targetId) return;
   const nextUrl = new URL(window.location.href);
   nextUrl.searchParams.set('page', targetId);
-  window.location.assign(nextUrl.href);
+  // Change the address without reloading Firebase authentication or rebuilding
+  // the dashboard. This lets every menu item switch pages reliably.
+  window.history.pushState({ portalPage: targetId }, '', nextUrl.href);
+  applyPortalPageFromUrl();
+  document.querySelectorAll('.portal-nav details[open]').forEach(menu => menu.removeAttribute('open'));
+}
+
+document.addEventListener('click', event => {
+  const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const button = origin?.closest('[data-page-target]');
+  if (!button) return;
+  event.preventDefault();
+  navigatePortalPage(button.dataset.pageTarget);
+});
+
+window.addEventListener('popstate', () => {
+  applyPortalPageFromUrl();
 });
 async function renderAdmin() {
   await loadAdminData();
