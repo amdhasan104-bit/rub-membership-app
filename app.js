@@ -938,24 +938,28 @@ function renderMemberLetters(m) {
     </div>
     <div class="formsection paper-form" id="noticeReplyFormSection">
       <h3>নোটিশের জবাব</h3>
-      <form id="noticeReplyForm">
-        <div class="grid"><label>সূত্র/স্মারক নম্বর<input id="replyReference" maxlength="120"></label><label>তারিখ<input id="replyDate" type="date" value="${today()}" required></label></div>
-        <p>বরাবর,<br>সভাপতি/সম্পাদক<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি।</p>
-        <p>মাধ্যম: যথাযথ কর্তৃপক্ষ।</p>
-        <div class="grid"><label>নোটিশের স্মারক নম্বর<input id="showCauseMemo" maxlength="120"></label><label>নোটিশের তারিখ<input id="showCauseDate" type="date"></label></div>
-        <label>বিষয় (সর্বোচ্চ ১০০ শব্দ)<textarea id="replySubject" rows="2" required></textarea></label>
-        <small class="hint"><span id="replySubjectCount">০</span>/১০০ শব্দ</small>
-        <p>জনাব,</p><label>কারণ দর্শানোর নোটিশের জবাব<textarea id="replyBody" rows="12" required></textarea></label>
-        <p>অতএব, মহোদয় সমীপে আমার বিনীত আবেদন, আমার উক্ত অনাকাঙ্ক্ষিত ভুলের জন্য ক্ষমা করতে আপনার একান্ত মর্জি হয়।</p>
-        <p>বিনীত নিবেদক</p><p>নাম: <b>${safe(m.fullName || '')}</b><br>পদবি: <b>${safe(organizationalRoleName(m.roleName))}</b></p>
+      <form id="noticeReplyForm" class="showcause-paper">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:12px">
+          <label style="flex:1">সূত্র: <input id="replyReference" maxlength="120" style="width:100%"></label>
+          <label style="width:150px">তারিখ: <input id="replyTopDate" type="date" value="${today()}" required style="width:100%"></label>
+        </div>
+        <label style="display:flex;align-items:center;gap:12px;margin:14px 0 20px">তারিখ: <input id="replyDate" type="date" value="${today()}" required style="max-width:360px;flex:1"></label>
+        <p style="line-height:1.5;margin:10px 0 22px">বরাবর,<br>সভাপতি/সম্পাদক<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি।</p>
+        <p style="margin:18px 0">মাধ্যম: যথাযথ কর্তৃপক্ষ।</p>
+        <p style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;line-height:1.8">
+          <b>বিষয়:</b> স্মারক নং- <input id="showCauseMemo" maxlength="120" aria-label="নোটিশের স্মারক নম্বর" style="width:220px;max-width:30%">
+          , তারিখ- <input id="showCauseDate" type="date" aria-label="নোটিশের তারিখ" style="width:190px;max-width:28%">
+          এর কারণ দর্শানোর জবাব প্রসঙ্গে।
+        </p>
+        <p style="margin:18px 0 8px">জনাব,</p>
+        <textarea id="replyBody" rows="12" required aria-label="কারণ দর্শানোর নোটিশের জবাব" placeholder="এখানে কারণ দর্শানোর নোটিশের জবাব লিখুন" style="display:block;width:100%;min-height:210px;border:7px solid #111;border-radius:0;padding:14px;box-sizing:border-box;font:inherit;resize:vertical"></textarea>
+        <p style="margin:22px 0 18px;line-height:1.7">অতএব, মহোদয় সমীপে আমার বিনীত আবেদন আমার উক্ত অনাকাঙ্ক্ষিত ভুলের জন্য ক্ষমা করতে আপনার একান্ত মর্জি হয়।</p>
+        <p style="margin:14px 0">বিনীত নিবেদক</p>
+        <label style="display:flex;align-items:center;gap:10px;margin:8px 0"> <span>নাম</span><input id="replyMemberName" value="${safe(m.fullName || '')}" readonly style="max-width:400px;flex:1"></label>
+        <label style="display:flex;align-items:center;gap:10px;margin:8px 0"><span>পদবি</span><input id="replyMemberRole" value="${safe(organizationalRoleName(m.roleName))}" readonly style="max-width:400px;flex:1"></label>
         <button class="primary" type="submit">নোটিশের জবাব জমা দিন</button>
       </form>
     </div>`;
-  $('replySubject').addEventListener('input', () => {
-    const n = countWords($('replySubject').value);
-    $('replySubjectCount').textContent = n.toLocaleString('bn-BD');
-    $('replySubject').setCustomValidity(n > 100 ? 'বিষয় ১০০ শব্দের বেশি হতে পারবে না।' : '');
-  });
   $('memberLetterForm').addEventListener('submit', async e => {
     e.preventDefault();
     try {
@@ -970,18 +974,18 @@ function renderMemberLetters(m) {
   });
   $('noticeReplyForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const subject=$('replySubject').value.trim(), body=$('replyBody').value.trim();
-    if(countWords(subject)>100) return message('বিষয় সর্বোচ্চ ১০০ শব্দের মধ্যে লিখুন।',true);
+    const subject='স্মারক নং- '+$('showCauseMemo').value.trim()+', তারিখ- '+$('showCauseDate').value+' এর কারণ দর্শানোর জবাব প্রসঙ্গে।';
+    const body=$('replyBody').value.trim();
     if(!body) return message('জবাবের বিবরণ লিখুন।',true);
     try {
       await addDoc(collection(db,'noticeReplies'), {
         uid:m.uid, memberNo:m.memberNo || '', fullName:m.fullName || '', roleName:m.roleName || '',
-        reference:$('replyReference').value.trim(), replyDate:$('replyDate').value,
-        showCauseMemo:$('showCauseMemo').value.trim(), showCauseDate:$('showCauseDate').value,
-        subject, body, status:'pending', createdAt:serverTimestamp()
+        reference:$('replyReference').value.trim(), referenceDate:$('replyTopDate').value,
+        replyDate:$('replyDate').value, showCauseMemo:$('showCauseMemo').value.trim(),
+        showCauseDate:$('showCauseDate').value, subject, body, status:'pending', createdAt:serverTimestamp()
       });
       message('কারণ দর্শানোর নোটিশের জবাব জমা হয়েছে。');
-      $('noticeReplyForm').reset(); $('replyDate').value=today(); $('replySubjectCount').textContent='০';
+      $('noticeReplyForm').reset(); $('replyDate').value=today(); $('replyTopDate').value=today(); $('replyMemberName').value=m.fullName || ''; $('replyMemberRole').value=organizationalRoleName(m.roleName);
     } catch(error) { message(errorText(error),true); }
   });
 }
