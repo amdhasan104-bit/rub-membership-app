@@ -939,6 +939,7 @@ function renderMemberLetters(m) {
     <div class="formsection paper-form" id="noticeReplyFormSection">
       <h3>নোটিশের জবাব</h3>
       <form id="noticeReplyForm" class="showcause-paper">
+        <img class="showcause-letterhead" src="assets/rub-pad-header.webp" alt="রিপোর্টার্স ইউনিটি, বাঘাইছড়ি-এর মূল প্যাডের হেডার" style="display:block;width:100%;height:auto;margin:0 0 12px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:12px">
           <label style="flex:1">সূত্র: <input id="replyReference" maxlength="120" style="width:100%"></label>
           <label style="width:150px">তারিখ: <input id="replyTopDate" type="date" value="${today()}" required style="width:100%"></label>
