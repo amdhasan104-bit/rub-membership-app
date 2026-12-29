@@ -1406,3 +1406,49 @@ button.danger:hover {
     line-height: 1 !important;
   }
 }
+
+
+/* Exact physical print sheet and ID card dimensions: 5in x 3in. */
+@media print {
+  @page { size: 5in 3in; margin: 0; }
+  html, body {
+    width: 5in !important;
+    min-width: 5in !important;
+    max-width: 5in !important;
+    height: 3in !important;
+    min-height: 3in !important;
+    max-height: 3in !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  body {
+    display: block !important;
+  }
+  body > *:not(#printCard) { display: none !important; }
+  #printCard {
+    display: grid !important;
+    position: relative !important;
+    inset: auto !important;
+    box-sizing: border-box !important;
+    width: 5in !important;
+    min-width: 5in !important;
+    max-width: 5in !important;
+    height: 3in !important;
+    min-height: 3in !important;
+    max-height: 3in !important;
+    margin: 0 !important;
+    border: 1.2mm solid #087f78 !important;
+    border-radius: 3mm !important;
+    overflow: hidden !important;
+    page-break-before: avoid !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-before: avoid-page !important;
+    break-after: avoid-page !important;
+    break-inside: avoid-page !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  #printCard, #printCard * { visibility: visible !important; }
+}
