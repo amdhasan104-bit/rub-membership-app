@@ -929,7 +929,7 @@ function fitPaperTextarea(textarea) {
   textarea.dataset.autoFlowBound = '1';
   const resize = () => {
     textarea.style.height = 'auto';
-    textarea.style.height = Math.max(88, textarea.scrollHeight) + 'px';
+    textarea.style.height = Math.max(textarea.id === 'letterClosing' ? 40 : 88, textarea.scrollHeight) + 'px';
   };
   textarea.addEventListener('input', resize);
   resize();
@@ -1012,7 +1012,7 @@ function renderMemberLetters(m) {
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
         <div class="paper-inline-row paper-subject-row"><label for="letterSubject">বিষয়</label><input id="letterSubject" required></div><p>জনাব,</p>
         <textarea id="letterBody" rows="1" required aria-label="আবেদন লিখুন"></textarea>
-        <p>অতএব,</p><textarea id="letterClosing" rows="1" aria-label="সমাপনী বক্তব্য লিখুন"></textarea>
+        <div class="paper-inline-row paper-closing-row"><label for="letterClosing">অতএব,</label><textarea id="letterClosing" rows="1" aria-label="সমাপনী বক্তব্য লিখুন"></textarea></div>
         <p>বিনীত নিবেদক</p>
         <p>নাম: <b>${safe(m.fullName || '')}</b><br>পদবি: <b>${safe(organizationalRoleName(m.roleName))}</b><br>সদস্য নম্বর: <b>${safe(m.memberNo || '')}</b></p>
         <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="memberLetterForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">আবেদন জমা দিন</button></div>
