@@ -1,5 +1,5 @@
 
-const CACHE = 'rub-shell-v18';
+const CACHE = 'rub-shell-v19';
 
 const FILES = [
   './',
