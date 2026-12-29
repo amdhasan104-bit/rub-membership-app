@@ -1636,7 +1636,7 @@ function renderMemberChangeManagement() {
     '<p class="hint">সদস্য তালিকা থেকে “প্রোফাইল ও ব্যবস্থাপনা” নির্বাচন করুন।</p>';
 }
 
-async async function renderSelectedMember() {
+async function renderSelectedMember() {
   const m = allMembers.find(x => x.id === selectedMemberId);
   if (!m) return;
 
