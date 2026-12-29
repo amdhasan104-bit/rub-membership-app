@@ -1008,7 +1008,7 @@ function renderMemberLetters(m) {
   </div>
 </div>
 <div class="rub-pad-rule" aria-hidden="true"></div>
-        <div class="paper-inline-row paper-application-reference-row"><label for="letterReference">সূত্র</label><input id="letterReference" maxlength="120"></div>
+        <div class="paper-inline-row paper-application-reference-row"><div class="paper-application-reference-cell"><label for="letterReference">সূত্র</label><input id="letterReference" maxlength="120"></div><div class="paper-application-reference-date-cell"><label for="letterReferenceDate">তারিখ</label><input id="letterReferenceDate" type="date" value="${today()}"></div></div>
         <div class="paper-inline-row paper-application-date-row"><label for="letterDate">তারিখ</label><input id="letterDate" type="date" value="${today()}" required></div>
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
         <div class="paper-inline-row paper-subject-row"><label for="letterSubject">বিষয়</label><input id="letterSubject" required></div><p>জনাব,</p>
@@ -1057,7 +1057,7 @@ function renderMemberLetters(m) {
     try {
       await addDoc(collection(db, 'applicationLetters'), {
         uid:m.uid, memberNo:m.memberNo || '', fullName:m.fullName || '', roleName:m.roleName || '',
-        reference:$('letterReference').value.trim(), applicationDate:$('letterDate').value, subject:$('letterSubject').value.trim(),
+        reference:$('letterReference').value.trim(), referenceDate:$('letterReferenceDate').value, applicationDate:$('letterDate').value, subject:$('letterSubject').value.trim(),
         body:$('letterBody').value.trim(), closing:$('letterClosing').value.trim(),
         status:'pending', createdAt:serverTimestamp()
       });
