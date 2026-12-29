@@ -973,12 +973,22 @@ function renderMemberLetters(m) {
     <div class="formsection paper-form" id="memberLetterFormSection">
       <h3>আবেদন</h3>
       <form id="memberLetterForm" class="rub-paper-form">
-        ${"<div class=\"rub-pad-letterhead\" aria-label=\"রিপোর্টার্স ইউনিটি, বাঘাইছড়ির প্যাডের হেডার\">\n  <div class=\"rub-pad-logo\" aria-hidden=\"true\"><span>RUB</span><small>২০২৬</small></div>\n  <div class=\"rub-pad-heading\">\n    <p class=\"rub-bismillah\">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>\n    <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>\n    <h2>REPORTER'S UNITY, BAGHAICHARI (RUB)</h2>\n    <p class=\"rub-pad-slogan\">( অগ্রগামী সাংবাদিকদের সংগঠন )</p>\n    <p class=\"rub-pad-address\">বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা। প্রতিষ্ঠাকাল: ২০২৬</p>\n  </div>\n</div>\n<div class=\"rub-pad-rule\" aria-hidden=\"true\"></div>"}
-        <label>তারিখ<input id="letterDate" type="date" value="${today()}" required></label>
+        <div class="rub-pad-letterhead" aria-label="রিপোর্টার্স ইউনিটি, বাঘাইছড়ির প্যাডের হেডার">
+  <img class="rub-pad-logo" src="assets/rub-logo-transparent.webp" alt="রিপোর্টার্স ইউনিটি, বাঘাইছড়ির লোগো">
+  <div class="rub-pad-heading">
+    <p class="rub-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+    <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>
+    <h2>REPORTER'S UNITY, BAGHAICHARI (RUB)</h2>
+    <p class="rub-pad-slogan">( অগ্রগামী সাংবাদিকদের সংগঠন )</p>
+    <p class="rub-pad-address">বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা। প্রতিষ্ঠাকাল: ২০২৬</p>
+  </div>
+</div>
+<div class="rub-pad-rule" aria-hidden="true"></div>
+        <div class="paper-inline-row paper-date-row"><label for="letterDate">তারিখ</label><input id="letterDate" type="date" value="${today()}" required></div>
         <p>বরাবর,<br>সভাপতি/সম্পাদক,<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা।</p>
-        <label>বিষয়<input id="letterSubject" required></label><p>জনাব,</p>
-        <label>আবেদনের বিবরণ<textarea id="letterBody" rows="12" required></textarea></label>
-        <p>অতএব,</p><label>সমাপনী বক্তব্য (ঐচ্ছিক)<textarea id="letterClosing" rows="2"></textarea></label>
+        <div class="paper-inline-row paper-subject-row"><label for="letterSubject">বিষয়</label><input id="letterSubject" required></div><p>জনাব,</p>
+        <textarea id="letterBody" rows="12" required aria-label="আবেদনের বিবরণ"></textarea>
+        <p>অতএব,</p><textarea id="letterClosing" rows="2" aria-label="সমাপনী বক্তব্য (ঐচ্ছিক)"></textarea>
         <p>বিনীত নিবেদক</p>
         <p>নাম: <b>${safe(m.fullName || '')}</b><br>পদবি: <b>${safe(organizationalRoleName(m.roleName))}</b><br>সদস্য নম্বর: <b>${safe(m.memberNo || '')}</b></p>
         <div class="paper-form-actions"><button class="secondary" type="button" data-paper-preview="memberLetterForm">প্রিভিউ দেখুন</button><button class="primary" type="submit">আবেদন জমা দিন</button></div>
@@ -987,12 +997,20 @@ function renderMemberLetters(m) {
     <div class="formsection paper-form" id="noticeReplyFormSection">
       <h3>নোটিশের জবাব</h3>
       <form id="noticeReplyForm" class="showcause-paper rub-paper-form">
-        ${"<div class=\"rub-pad-letterhead\" aria-label=\"রিপোর্টার্স ইউনিটি, বাঘাইছড়ির প্যাডের হেডার\">\n  <div class=\"rub-pad-logo\" aria-hidden=\"true\"><span>RUB</span><small>২০২৬</small></div>\n  <div class=\"rub-pad-heading\">\n    <p class=\"rub-bismillah\">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>\n    <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>\n    <h2>REPORTER'S UNITY, BAGHAICHARI (RUB)</h2>\n    <p class=\"rub-pad-slogan\">( অগ্রগামী সাংবাদিকদের সংগঠন )</p>\n    <p class=\"rub-pad-address\">বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা। প্রতিষ্ঠাকাল: ২০২৬</p>\n  </div>\n</div>\n<div class=\"rub-pad-rule\" aria-hidden=\"true\"></div>"}
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:12px">
-          <label style="flex:1">সূত্র: <input id="replyReference" maxlength="120" style="width:100%"></label>
-          <label style="width:150px">তারিখ: <input id="replyTopDate" type="date" value="${today()}" required style="width:100%"></label>
-        </div>
-        <label style="display:flex;align-items:center;gap:12px;margin:14px 0 20px">তারিখ: <input id="replyDate" type="date" value="${today()}" required style="max-width:360px;flex:1"></label>
+        <div class="rub-pad-letterhead" aria-label="রিপোর্টার্স ইউনিটি, বাঘাইছড়ির প্যাডের হেডার">
+  <img class="rub-pad-logo" src="assets/rub-logo-transparent.webp" alt="রিপোর্টার্স ইউনিটি, বাঘাইছড়ির লোগো">
+  <div class="rub-pad-heading">
+    <p class="rub-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+    <h1>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h1>
+    <h2>REPORTER'S UNITY, BAGHAICHARI (RUB)</h2>
+    <p class="rub-pad-slogan">( অগ্রগামী সাংবাদিকদের সংগঠন )</p>
+    <p class="rub-pad-address">বাঘাইছড়ি, রাঙামাটি পার্বত্য জেলা। প্রতিষ্ঠাকাল: ২০২৬</p>
+  </div>
+</div>
+<div class="rub-pad-rule" aria-hidden="true"></div>
+        <div class="paper-inline-row paper-reference-row"><label for="replyReference">সূত্র:</label><input id="replyReference" maxlength="120"></div>
+        <div class="paper-inline-row paper-date-row"><label for="replyTopDate">তারিখ:</label><input id="replyTopDate" type="date" value="${today()}" required></div>
+        <div class="paper-inline-row paper-date-row"><label for="replyDate">তারিখ:</label><input id="replyDate" type="date" value="${today()}" required></div>
         <p style="line-height:1.5;margin:10px 0 22px">বরাবর,<br>সভাপতি/সম্পাদক<br>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি<br>বাঘাইছড়ি, রাঙামাটি।</p>
         <p style="margin:18px 0">মাধ্যম: যথাযথ কর্তৃপক্ষ।</p>
         <p style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;line-height:1.8">
