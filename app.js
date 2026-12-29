@@ -737,23 +737,33 @@ async function renderIdCard(m) {
       .sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0));
     const approved = requests.find(r => r.status === 'approved');
     const pending = requests.find(r => r.status === 'pending');
+    const cardSettingsSnap = await getDoc(doc(db, 'siteSettings', 'idCard'));
+    const cardSettings = cardSettingsSnap.exists() ? cardSettingsSnap.data() : {};
     const statusText = r => r.status === 'approved' ? 'অনুমোদিত' : r.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'পর্যালোচনাধীন';
     host.innerHTML = `
       ${approved ? `
         <div id="printCard" class="id-card">
-          <div class="id-card-brand">RUB</div>
-          <h3>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h3>
-          <p class="id-card-label">সদস্য পরিচয়পত্র</p>
+          <div class="id-card-header">
+            <img class="id-card-logo" src="assets/rub-logo-transparent.webp" alt="রিপোর্টার্স ইউনিটি, বাঘাইছড়ির লোগো">
+            <div class="id-card-heading">
+              <h3>রিপোর্টার্স ইউনিটি, বাঘাইছড়ি</h3>
+              <p class="id-card-label">পরিচয় পত্র</p>
+            </div>
+          </div>
           ${approved.photoData ? '<img class="id-card-photo" src="' + safe(approved.photoData) + '" alt="সদস্যের ছবি">' : '<div class="id-card-photo-placeholder">সদস্যের ছবি</div>'}
-          <hr>
-          <p><b>নাম:</b> ${safe(approved.memberName)}</p>
-          <p><b>সদস্য নম্বর:</b> ${safe(approved.memberNo)}</p>
-          <p><b>মোবাইল:</b> ${safe(approved.phone)}</p>
-          <p><b>জাতীয় পরিচয়পত্র:</b> ${safe(approved.nidNumber || 'উল্লেখ নেই')}</p>
-          <p><b>গণমাধ্যম:</b> ${safe(approved.mediaName)}</p>
-          <p><b>ইস্যুর তারিখ:</b> ${safe(approved.issueDate)}</p>
-          <p><b>মেয়াদ:</b> ${safe(approved.expiryDate)}</p>
-          <div class="id-card-sign">সভাপতি / সাধারণ সম্পাদকের স্বাক্ষর</div>
+          <div class="id-card-member-name">${safe(approved.memberName)}</div>
+          <div class="id-card-details">
+            <p><b>সদস্য নম্বর</b><span>:</span><span>${safe(approved.memberNo)}</span></p>
+            <p><b>মোবাইল</b><span>:</span><span>${safe(approved.phone)}</span></p>
+            <p><b>জাতীয় পরিচয়পত্র</b><span>:</span><span>${safe(approved.nidNumber || 'উল্লেখ নেই')}</span></p>
+            <p><b>গণমাধ্যম</b><span>:</span><span>${safe(approved.mediaName)}</span></p>
+            <p><b>ইস্যুর তারিখ</b><span>:</span><span>${safe(approved.issueDate)}</span></p>
+            <p><b>মেয়াদ</b><span>:</span><span>${safe(approved.expiryDate)}</span></p>
+          </div>
+          <div class="id-card-sign">
+            ${cardSettings.signaturePhoto ? '<img class="id-card-signature-image" src="' + safe(cardSettings.signaturePhoto) + '" alt="সভাপতি/সম্পাদকের স্বাক্ষর">' : ''}
+            <span>সভাপতি / সাধারণ সম্পাদকের স্বাক্ষর</span>
+          </div>
         </div>
         <button class="primary" id="printMemberCard" type="button">আইডি কার্ড প্রিন্ট / PDF</button>
       ` : '<p class="empty">এখনো অনুমোদিত আইডি কার্ড ইস্যু হয়নি।</p>'}
@@ -2300,7 +2310,32 @@ async function renderIdCardManagement() {
         ${r.status === 'approved' ? '<p>ইস্যু: ' + safe(r.issueDate) + ' | মেয়াদ: ' + safe(r.expiryDate) + '</p>' : ''}
       </div>
     `);
-    host.innerHTML = rows.length ? rows.join('') : '<p class="empty">কোনো আইডি কার্ডের আবেদন নেই।</p>';
+    const settingsSnap = await getDoc(doc(db, 'siteSettings', 'idCard'));
+    const settings = settingsSnap.exists() ? settingsSnap.data() : {};
+    host.innerHTML = `
+      <div class="profilebox id-card-signature-settings">
+        <b>আইডি কার্ডে সভাপতি/সাধারণ সম্পাদকের স্বাক্ষর</b>
+        <p class="hint">স্বাক্ষরের ছবি কার্ডের নিচের নির্ধারিত জায়গার অনুপাতে স্বয়ংক্রিয়ভাবে মাপ ঠিক করে দেখানো হবে। JPG, PNG বা WEBP; সর্বোচ্চ ২ MB।</p>
+        ${settings.signaturePhoto ? '<img class="id-card-signature-preview" src="' + safe(settings.signaturePhoto) + '" alt="বর্তমান স্বাক্ষরের ছবি">' : '<p class="hint">এখনো কোনো স্বাক্ষরের ছবি আপলোড করা হয়নি।</p>'}
+        <label>স্বাক্ষরের ছবি আপলোড <input id="idCardSignatureFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <button class="primary" id="saveIdCardSignature" type="button">স্বাক্ষর সংরক্ষণ</button>
+        <span id="idCardSignatureStatus" class="hint"></span>
+      </div>
+      <h4>সদস্যদের আইডি কার্ড আবেদন</h4>
+      ${rows.length ? rows.join('') : '<p class="empty">কোনো আইডি কার্ডের আবেদন নেই।</p>'}
+    `;
+    $('saveIdCardSignature').onclick = async () => {
+      const file = $('idCardSignatureFile').files?.[0];
+      if (!file) return message('প্রথমে স্বাক্ষরের ছবি নির্বাচন করুন।', true);
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) return message('JPG, PNG বা WEBP ছবি দিন; সর্বোচ্চ ২ MB।', true);
+      try {
+        const signaturePhoto = await compressHomepagePhoto(file);
+        await setDoc(doc(db, 'siteSettings', 'idCard'), { signaturePhoto, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid }, { merge: true });
+        $('idCardSignatureStatus').textContent = 'স্বাক্ষরের ছবি সংরক্ষিত হয়েছে।';
+        await renderIdCardManagement();
+        message('আইডি কার্ডের স্বাক্ষর সংরক্ষিত হয়েছে।');
+      } catch (error) { message(errorText(error), true); }
+    };
     host.querySelectorAll('[data-card-review]').forEach(button => {
       button.onclick = () => reviewIdCardRequest(button.dataset.requestId, button.dataset.cardReview);
     });
