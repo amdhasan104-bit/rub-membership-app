@@ -40,8 +40,6 @@ service cloud.firestore {
         && request.resource.data.memberNo == null
         && request.resource.data.proposedMemberNo is string
         && request.resource.data.proposedMemberNo.matches('^RUB-[0-9]{3,}        && request.resource.data.category == null
-        && request.resource.data.monthlyDues == null
-        && request.resource.data.appliedCategory in ['lifetime', 'permanent', 'associate']
         && request.resource.data.previousOrgStatus in ['yes', 'no']
         && request.resource.data.isFounder is bool
         && request.resource.data.foundingPosition is string
@@ -128,7 +126,11 @@ service cloud.firestore {
           || request.resource.data.status in ['pending', 'approved', 'rejected', 'cancelled'])
         && (!changed.hasAny(['proposedMemberNo'])
           || (request.resource.data.proposedMemberNo is string
-            && request.resource.data.proposedMemberNo.matches('^RUB-[0-9]{3,}          || request.resource.data.memberNo == null
+            && request.resource.data.proposedMemberNo.matches('^RUB-[0-9]{3,}$')))
+        && (!changed.hasAny(['proposedMemberNoCheckedBy']) || request.resource.data.proposedMemberNoCheckedBy == request.auth.uid)
+        && (!changed.hasAny(['proposedMemberNoCheckedAt']) || request.resource.data.proposedMemberNoCheckedAt is timestamp)
+        && (!changed.hasAny(['memberNo'])
+          || request.resource.data.memberNo == null
           || (request.resource.data.memberNo is string
             && request.resource.data.memberNo.size() > 0
             && request.resource.data.memberNo.size() <= 30))
