@@ -359,6 +359,17 @@ test('homepage settings are public-readable and admin-managed only', async () =>
   await assertFails(setDoc(doc(adminDb, 'siteSettings', 'homepage'), {
     ...settings, unexpectedPrivateField: 'blocked'
   }));
+  const signature = {
+    signaturePhoto: 'data:image/jpeg;base64,ZmFrZQ==',
+    updatedAt: Timestamp.now(),
+    updatedBy: 'active-admin'
+  };
+  await assertSucceeds(setDoc(doc(adminDb, 'siteSettings', 'idCard'), signature));
+  await assertSucceeds(getDoc(doc(publicDb, 'siteSettings', 'idCard')));
+  await assertFails(setDoc(doc(memberDb, 'siteSettings', 'idCard'), signature));
+  await assertFails(setDoc(doc(adminDb, 'siteSettings', 'idCard'), {
+    ...signature, unexpectedPrivateField: 'blocked'
+  }));
 });
 
 
