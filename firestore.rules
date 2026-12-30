@@ -23,7 +23,7 @@ service cloud.firestore {
           'applicantSignature', 'applicantSignName', 'applicationDate', 'guardianName', 'phone', 'email',
           'presentAddress', 'permanentAddress', 'birthDate',
           'mediaName', 'mediaDesignation', 'workplace',
-          'previousOrgStatus', 'previousOrgDetails', 'motivation',
+          'previousOrgStatus', 'previousOrgDetails', 'isFounder', 'foundingPosition', 'motivation',
           'appliedCategory', 'category', 'role', 'roleName',
           'monthlyDues', 'documents', 'reference', 'status',
           'memberNo', 'createdAt', 'membershipYear'
@@ -42,6 +42,12 @@ service cloud.firestore {
         && request.resource.data.monthlyDues == null
         && request.resource.data.appliedCategory in ['lifetime', 'permanent', 'associate']
         && request.resource.data.previousOrgStatus in ['yes', 'no']
+        && request.resource.data.isFounder is bool
+        && request.resource.data.foundingPosition is string
+        && request.resource.data.foundingPosition.size() <= 100
+        && (request.resource.data.isFounder == true
+          ? request.resource.data.foundingPosition in ['সভাপতি', 'সহ-সভাপতি', 'সাধারণ সম্পাদক', 'যুগ্ম সাধারণ সম্পাদক', 'সাংগঠনিক সম্পাদক', 'অর্থ সম্পাদক', 'দপ্তর সম্পাদক', 'প্রচার সম্পাদক', 'কার্যনির্বাহী সদস্য']
+          : request.resource.data.foundingPosition == '')
         && request.resource.data.fullName is string
         && request.resource.data.fullName.size() > 0
         && request.resource.data.fullName.size() <= 100
@@ -437,7 +443,7 @@ service cloud.firestore {
       allow create: if admin()
         && request.resource.data.keys().hasOnly([
           'committeeType', 'name', 'position', 'mediaName', 'sortOrder', 'committeePhoto',
-          'active', 'createdAt', 'createdBy'
+          'active', 'isFounder', 'foundingPosition', 'createdAt', 'createdBy'
         ])
         && request.resource.data.committeeType in ['executive', 'advisory']
         && request.resource.data.name is string
@@ -453,12 +459,15 @@ service cloud.firestore {
         && request.resource.data.sortOrder >= 0
         && request.resource.data.sortOrder <= 10000
         && request.resource.data.active is bool
+        && request.resource.data.get('isFounder', false) is bool
+        && request.resource.data.get('foundingPosition', '') is string
+        && request.resource.data.get('foundingPosition', '').size() <= 100
         && request.resource.data.createdAt is timestamp
         && request.resource.data.createdBy == request.auth.uid;
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'committeeType', 'name', 'position', 'mediaName', 'sortOrder', 'committeePhoto',
-          'active', 'updatedAt', 'updatedBy'
+          'active', 'isFounder', 'foundingPosition', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data.committeeType in ['executive', 'advisory']
         && request.resource.data.name is string
@@ -474,6 +483,9 @@ service cloud.firestore {
         && request.resource.data.sortOrder >= 0
         && request.resource.data.sortOrder <= 10000
         && request.resource.data.active is bool
+        && request.resource.data.get('isFounder', false) is bool
+        && request.resource.data.get('foundingPosition', '') is string
+        && request.resource.data.get('foundingPosition', '').size() <= 100
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if false;
