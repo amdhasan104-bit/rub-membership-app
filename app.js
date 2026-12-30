@@ -107,6 +107,32 @@ function errorText(e) {
   return map[e.code] || ('সমস্যা হয়েছে: ' + (e.message || 'অজানা সমস্যা'));
 }
 
+function setupPasswordVisibility() {
+  ['loginPassword', 'accountPassword', 'accountConfirmPassword'].forEach(id => {
+    const input = $(id);
+    if (!input || input.dataset.visibilityReady) return;
+    input.dataset.visibilityReady = 'true';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'password-field';
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'password-toggle';
+    toggle.textContent = 'দেখুন';
+    toggle.setAttribute('aria-label', 'পাসওয়ার্ড দেখুন');
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.addEventListener('click', () => {
+      const showing = input.type === 'password';
+      input.type = showing ? 'text' : 'password';
+      toggle.textContent = showing ? 'লুকান' : 'দেখুন';
+      toggle.setAttribute('aria-label', showing ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন');
+      toggle.setAttribute('aria-pressed', String(showing));
+    });
+    wrapper.appendChild(toggle);
+  });
+}
+
 function safe(v = '') {
   return String(v ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;',
@@ -244,6 +270,8 @@ function prepareTwoPagePrint(sourceForm, kind) {
   target.replaceChildren(pageOne, pageTwo);
   window.print();
 }
+
+setupPasswordVisibility();
 
 // Login and account-creation tabs
 $('loginTab').onclick = () => {
