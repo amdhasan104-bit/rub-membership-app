@@ -1753,6 +1753,10 @@ function renderMemberList() {
     b.onclick = async () => {
       selectedMemberId = b.dataset.selectMember;
       try {
+        document.querySelectorAll('[data-member-management]').forEach(item => {
+          item.hidden = true;
+          item.innerHTML = '';
+        });
         const card = b.closest('[data-member-card]');
         const panel = card?.querySelector('[data-member-management]');
         if (!panel) throw new Error('সদস্যের সম্পাদনা অংশ পাওয়া যায়নি।');
@@ -2163,7 +2167,12 @@ async function saveMemberChanges() {
     message('সদস্যের পদ ও ক্যাটাগরি পরিবর্তন সংরক্ষণ হয়েছে।');
     await renderAdmin();
     selectedMemberId = m.id;
-    await renderSelectedMember();
+    const card = document.querySelector('[data-member-card="' + CSS.escape(m.id) + '"]');
+    const panel = card?.querySelector('[data-member-management]');
+    if (panel) {
+      await renderSelectedMember(panel);
+      panel.hidden = false;
+    }
   } catch (e) {
     message(errorText(e), true);
   }
