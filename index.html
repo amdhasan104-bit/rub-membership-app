@@ -43,26 +43,40 @@
 </nav>
 
 <main>
-<!-- LOGIN AND REGISTRATION -->
+<!-- LOGIN AND ACCOUNT CREATION -->
 <section id="auth" class="panel">
   <div class="tabs">
     <button type="button" id="loginTab" class="active">লগইন</button>
-    <button type="button" id="registerTab">নতুন সদস্য আবেদন</button>
+    <button type="button" id="registerTab">ক্রিয়েট একাউন্ট</button>
   </div>
 
   <form id="loginForm">
     <h3>সদস্য / এডমিন লগইন</h3>
-    <label>ইমেইল
-      <input id="loginEmail" type="email" required autocomplete="username">
-    </label>
-    <label>পাসওয়ার্ড
-      <input id="loginPassword" type="password" required autocomplete="current-password">
-    </label>
+    <label>ইমেইল<input id="loginEmail" type="email" required autocomplete="username"></label>
+    <label>পাসওয়ার্ড<input id="loginPassword" type="password" required autocomplete="current-password"></label>
     <button class="primary" type="submit">লগইন করুন</button>
   </form>
 
-  <form id="registerForm" hidden>
-    <h3>নতুন সদস্য আবেদন ফরম</h3>
+  <form id="createAccountForm" hidden>
+    <h3>নতুন একাউন্ট তৈরি</h3>
+    <div class="grid">
+      <label>সদস্যের নাম *<input id="accountName" required maxlength="100" autocomplete="name"></label>
+      <label>লিঙ্গ *<select id="accountGender" required><option value="">নির্বাচন করুন</option><option value="male">পুরুষ</option><option value="female">নারী</option><option value="other">অন্যান্য</option></select></label>
+      <label>ইমেইল *<input id="accountEmail" type="email" required autocomplete="email"></label>
+      <label>মোবাইল নম্বর *<input id="accountPhone" type="tel" required maxlength="20" autocomplete="tel"></label>
+      <label>পাসওয়ার্ড *<input id="accountPassword" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+      <label>পাসওয়ার্ড নিশ্চিত করুন *<input id="accountConfirmPassword" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+    </div>
+    <p class="hint">অ্যাকাউন্ট তৈরি হলে সঙ্গে সঙ্গে লগইন হবে। এরপর সদস্যপদের আবেদন ফরম পূরণ করে জমা দিতে হবে।</p>
+    <button class="primary" type="submit">ক্রিয়েট একাউন্ট</button>
+  </form>
+</section>
+
+<section id="pendingApplicationPanel" class="panel" hidden>
+  <h2>সদস্যপদের আবেদন</h2>
+  <p class="hint">অ্যাকাউন্ট তৈরি সম্পন্ন হয়েছে। নিচের ফরম পূরণ করে সদস্যপদের আবেদন জমা দিন। আবেদন অনুমোদনের পর পূর্ণ সদস্য সুবিধা চালু হবে।</p>
+    <form id="registerForm" hidden>
+    <h3>নতুন সদস্যপদ আবেদন ফরম</h3>
 
     <div class="grid">
       <label>পূর্ণ নাম *
@@ -80,6 +94,7 @@
       <label>জাতীয় পরিচয়পত্র নম্বর
         <input id="nidNumber" maxlength="30">
       </label>
+      <label>লিঙ্গ *<select id="gender" required><option value="">নির্বাচন করুন</option><option value="male">পুরুষ</option><option value="female">নারী</option><option value="other">অন্যান্য</option></select></label>
       <label>মোবাইল নম্বর *
         <input id="phone" type="tel" required maxlength="20">
       </label>
@@ -197,10 +212,6 @@
       </div>
     </section>
 
-    <label>পাসওয়ার্ড (কমপক্ষে ১২ অক্ষর, সর্বোচ্চ ১২৮ অক্ষর) *
-      <input id="regPassword" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
-    </label>
-
     <div class="registration-form-actions">
       <button class="secondary" id="printRegistrationForm" type="button">ফরম প্রিন্ট / PDF</button>
       <button class="primary" id="submitApplication" type="submit">সদস্যপদের আবেদন জমা দিন</button>
@@ -239,6 +250,8 @@
     </div>
     <button id="logout" class="secondary" type="button">লগআউট</button>
   </div>
+
+  <section id="applicationStatusPanel" class="formsection" hidden><h3>সদস্যপদ আবেদনের অবস্থা</h3><p>আপনার আবেদন প্রশাসনিক পর্যালোচনার অপেক্ষায়। অনুমোদনের পর পূর্ণ সুবিধা চালু হবে।</p></section>
 
   <!-- MEMBER PROFILE -->
   <section id="memberArea" hidden>
