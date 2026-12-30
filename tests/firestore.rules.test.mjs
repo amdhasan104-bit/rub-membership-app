@@ -65,7 +65,7 @@ function validApplication(uid, email) {
     roleName: 'সাধারণ সদস্য', monthlyDues: null,
     documents: { submissionMethod: 'in_person', verified: false },
     reference: { name: 'Ref', designation: 'Editor', address: 'Town', phone: '01700000001' },
-    status: 'pending', memberNo: null, createdAt: Timestamp.now(),
+    status: 'pending', memberNo: null, proposedMemberNo: 'RUB-002', createdAt: Timestamp.now(),
     membershipYear: 2026
   };
 }
