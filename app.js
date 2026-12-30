@@ -245,12 +245,12 @@ function prepareTwoPagePrint(sourceForm, kind) {
   window.print();
 }
 
-// Login and registration tabs
+// Login and account-creation tabs
 $('loginTab').onclick = () => {
   $('loginTab').classList.add('active');
   $('registerTab').classList.remove('active');
   $('loginForm').hidden = false;
-  $('registerForm').hidden = true;
+  $('createAccountForm').hidden = true;
   clearMessage();
 };
 
@@ -258,7 +258,7 @@ $('registerTab').onclick = () => {
   $('registerTab').classList.add('active');
   $('loginTab').classList.remove('active');
   $('loginForm').hidden = true;
-  $('registerForm').hidden = false;
+  $('createAccountForm').hidden = false;
   clearMessage();
 };
 
@@ -284,73 +284,56 @@ $('motivation').addEventListener('input', () => {
     countWords($('motivation').value).toLocaleString('bn-BD');
 });
 
-// Registration
+// Create an immediately usable login account; membership approval is separate.
+$('createAccountForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('accountName').value.trim();
+  const gender = $('accountGender').value;
+  const email = $('accountEmail').value.trim();
+  const phone = $('accountPhone').value.trim();
+  const pass = $('accountPassword').value;
+  const confirmPass = $('accountConfirmPassword').value;
+  if (pass !== confirmPass) return message('দুইবার দেওয়া পাসওয়ার্ড মিলছে না।', true);
+  if (pass.length < 12 || pass.length > 128) return message('পাসওয়ার্ড ১২ থেকে ১২৮ অক্ষরের মধ্যে হতে হবে।', true);
+  if (!/[A-Z]/.test(pass) || !/[a-z]/.test(pass) || !/[0-9]/.test(pass) || !/[\^$*.[\]{}()?"!@#%&/\\,><':;|_~`-]/.test(pass)) {
+    return message('পাসওয়ার্ডে বড় হাতের অক্ষর, ছোট হাতের অক্ষর, সংখ্যা ও বিশেষ চিহ্ন থাকতে হবে।', true);
+  }
+  let passwordStatus;
+  try { passwordStatus = await validatePassword(auth, pass); }
+  catch { return message('পাসওয়ার্ড যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।', true); }
+  if (!passwordStatus.isValid) return message('পাসওয়ার্ড Firebase নিরাপত্তা নীতিমালা পূরণ করেনি।', true);
+  try {
+    message('অ্যাকাউন্ট তৈরি হচ্ছে, অপেক্ষা করুন।');
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await setDoc(doc(db, 'accounts', cred.user.uid), {
+      uid: cred.user.uid, fullName: name, gender, email, phone, createdAt: serverTimestamp()
+    });
+    $('createAccountForm').reset();
+    message('অ্যাকাউন্ট তৈরি হয়েছে। এখন সদস্যপদের আবেদন ফরম পূরণ করুন।');
+  } catch (err) {
+    message(errorText(err), true);
+  }
+});
+
+// Submit the full membership application using the already-created account.
 $('registerForm').addEventListener('submit', async e => {
   e.preventDefault();
-
-  const email = $('email').value.trim();
-  const pass = $('regPassword').value;
+  const user = auth.currentUser;
+  if (!user) return message('আবেদন জমা দিতে আগে লগইন করুন।', true);
+  const email = user.email || '';
   const motivation = $('motivation').value.trim();
-
-  // Apply the portal's password limits before contacting Firebase.
-  if (pass.length < 12) {
-    return message('পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।', true);
-  }
-
-  if (pass.length > 128) {
-    return message('পাসওয়ার্ড সর্বোচ্চ ১২৮ অক্ষরের হতে পারবে।', true);
-  }
-
-  const hasUppercase = /[A-Z]/.test(pass);
-  const hasLowercase = /[a-z]/.test(pass);
-  const hasNumber = /[0-9]/.test(pass);
-  const hasSpecial = /[\^$*.[\]{}()?"!@#%&/\\,><':;|_~`-]/.test(pass);
-
-  if (!hasUppercase || !hasLowercase || !hasNumber || !hasSpecial) {
-    return message('পাসওয়ার্ডে অন্তত একটি বড় হাতের ইংরেজি অক্ষর, একটি ছোট হাতের ইংরেজি অক্ষর, একটি সংখ্যা এবং একটি বিশেষ চিহ্ন দিন।', true);
-  }
-
-  // Also verify against the password policy currently configured in Firebase.
-  // If policy lookup fails, stop registration rather than bypassing validation.
-  let passwordStatus;
+  if (countWords(motivation) < 1 || countWords(motivation) > 500) return message('সদস্য হওয়ার কারণ ১ থেকে ৫০০ শব্দের মধ্যে লিখুন।', true);
+  if (!$('docsReady').checked) return message('কাগজপত্র জমা দেওয়ার সম্মতি দিন।', true);
+  if (!$('category').value) return message('সদস্য ক্যাটাগরি নির্বাচন করুন।', true);
   try {
-    passwordStatus = await validatePassword(auth, pass);
-  } catch (validationError) {
-    return message('পাসওয়ার্ডের নিরাপত্তা যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।', true);
-  }
-
-  if (!passwordStatus.isValid) {
-    const missing = [];
-    if (passwordStatus.meetsMinPasswordLength === false) missing.push('ন্যূনতম দৈর্ঘ্য');
-    if (passwordStatus.meetsMaxPasswordLength === false) missing.push('সর্বোচ্চ দৈর্ঘ্য');
-    if (passwordStatus.containsUppercaseLetter === false) missing.push('বড় হাতের অক্ষর');
-    if (passwordStatus.containsLowercaseLetter === false) missing.push('ছোট হাতের অক্ষর');
-    if (passwordStatus.containsNumericCharacter === false) missing.push('সংখ্যা');
-    if (passwordStatus.containsNonAlphanumericCharacter === false) missing.push('বিশেষ চিহ্ন');
-    return message('পাসওয়ার্ড Firebase নীতিমালা পূরণ করেনি। প্রয়োজন: ' + (missing.join(', ') || 'নীতিমালা অনুযায়ী পাসওয়ার্ড'), true);
-  }
-
-  if (countWords(motivation) < 1 || countWords(motivation) > 500) {
-    return message('সদস্য হওয়ার কারণ ১ থেকে ৫০০ শব্দের মধ্যে লিখুন।', true);
-  }
-
-  if (!$('docsReady').checked) {
-    return message('কাগজপত্র জমা দেওয়ার সম্মতি দিন।', true);
-  }
-
-  if (!$('category').value) {
-    return message('সদস্য ক্যাটাগরি নির্বাচন করুন।', true);
-  }
-
-  try {
-    message('আবেদন জমা হচ্ছে, অপেক্ষা করুন।');
-
-    const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    const uid = cred.user.uid;
-
-    await setDoc(doc(db, 'members', uid), {
-      uid,
-      fullName: $('fullName').value.trim(),
+    message('সদস্যপদের আবেদন জমা হচ্ছে, অপেক্ষা করুন।');
+    const accountSnap = await getDoc(doc(db, 'accounts', user.uid));
+    if (!accountSnap.exists()) throw new Error('অ্যাকাউন্টের তথ্য পাওয়া যায়নি। আবার লগইন করুন।');
+    const account = accountSnap.data();
+    await setDoc(doc(db, 'members', user.uid), {
+      uid: user.uid,
+      fullName: account.fullName,
+      gender: account.gender,
       englishName: $('englishName').value.trim(),
       motherName: $('motherName').value.trim(),
       nidNumber: $('nidNumber').value.trim(),
@@ -360,8 +343,8 @@ $('registerForm').addEventListener('submit', async e => {
       applicantSignName: $('applicantSignName').value.trim(),
       applicationDate: $('applicationDate').value,
       guardianName: $('guardianName').value.trim(),
-      phone: $('phone').value.trim(),
-      email,
+      phone: account.phone,
+      email: account.email,
       presentAddress: $('presentAddress').value.trim(),
       permanentAddress: $('permanentAddress').value.trim(),
       birthDate: $('birthDate').value,
@@ -372,37 +355,21 @@ $('registerForm').addEventListener('submit', async e => {
       previousOrgDetails: $('previousOrgDetails').value.trim(),
       motivation,
       appliedCategory: $('category').value,
-      category: null,
-      role: 'member',
-      roleName: '',
-      monthlyDues: null,
-      documents: {
-        submissionMethod: 'in_person', verified: false,
-        nidCopy: $('docNid').checked, photo: $('docPhoto').checked,
-        pressProof: $('docPress').checked, recommendingMember: $('docReference').checked
-      },
-      reference: {
-        name: $('refName').value.trim(),
-        designation: $('refDesignation').value.trim(),
-        address: $('refAddress').value.trim(),
-        phone: $('refPhone').value.trim(),
-        signature: $('refSignature').value.trim()
-      },
-      status: 'pending',
-      memberNo: null,
-      createdAt: serverTimestamp(),
-      membershipYear: currentYear()
+      category: null, role: 'member', roleName: '', monthlyDues: null,
+      documents: { submissionMethod: 'in_person', verified: false, nidCopy: $('docNid').checked, photo: $('docPhoto').checked, pressProof: $('docPress').checked, recommendingMember: $('docReference').checked },
+      reference: { name: $('refName').value.trim(), designation: $('refDesignation').value.trim(), address: $('refAddress').value.trim(), phone: $('refPhone').value.trim(), signature: $('refSignature').value.trim() },
+      status: 'pending', memberNo: null, createdAt: serverTimestamp(), membershipYear: currentYear()
     });
-
-    message('আপনার আবেদন জমা হয়েছে। কাগজপত্র সরাসরি জমা দিন।');
+    $('pendingApplicationPanel').hidden = true;
+    $('applicationStatusPanel').hidden = false;
     $('registerForm').reset();
     $('wordCount').textContent = '০';
-
+    message('সদস্যপদের আবেদন জমা হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় থাকুন।');
+    await renderUser(user);
   } catch (err) {
     message(errorText(err), true);
   }
 });
-
 
 // Member renewal form based on the supplied two-page paper form.
 function renderRenewalForm(m) {
@@ -595,6 +562,9 @@ async function renderUser(user) {
   $('dashboard').hidden = false;
   $('adminArea').hidden = true;
   $('memberArea').hidden = true;
+  $('pendingApplicationPanel').hidden = true;
+  $('applicationStatusPanel').hidden = true;
+  currentMember = null;
 
   currentIsAdmin = await isAdmin(user.uid);
   $('adminPortalNav').hidden = !currentIsAdmin;
@@ -610,10 +580,26 @@ async function renderUser(user) {
   }
 
   const snap = await getDoc(doc(db, 'members', user.uid));
-
   if (!snap.exists()) {
-    $('welcome').textContent = 'সদস্য তথ্য পাওয়া যায়নি';
-    $('memberState').textContent = 'প্রশাসকের সঙ্গে যোগাযোগ করুন।';
+    const accountSnap = await getDoc(doc(db, 'accounts', user.uid));
+    if (!accountSnap.exists()) {
+      $('welcome').textContent = 'অ্যাকাউন্টের তথ্য পাওয়া যায়নি';
+      $('memberState').textContent = 'আবার লগইন করুন অথবা প্রশাসকের সঙ্গে যোগাযোগ করুন।';
+      return;
+    }
+    const account = accountSnap.data();
+    $('welcome').textContent = 'স্বাগতম, ' + (account.fullName || '');
+    $('memberState').textContent = 'আপনার সদস্যপদের আবেদন এখনো জমা হয়নি।';
+    $('pendingApplicationPanel').hidden = false;
+    $('fullName').value = account.fullName || '';
+    $('gender').value = account.gender || '';
+    $('email').value = account.email || user.email || '';
+    $('phone').value = account.phone || '';
+    $('fullName').readOnly = true;
+    $('gender').disabled = true;
+    $('email').readOnly = true;
+    $('phone').readOnly = true;
+    applyPortalPageFromUrl();
     return;
   }
 
@@ -625,18 +611,13 @@ async function renderUser(user) {
 
   currentMember = { id: snap.id, ...snap.data() };
   const m = currentMember;
-
   $('welcome').textContent = 'স্বাগতম, ' + (m.fullName || '');
-
-  $('memberState').innerHTML =
-    `<span class="status">${safe(statusName(m.status))}</span>`;
-
-  // আবেদন অনুমোদিত না হলে শুধু অবস্থা দেখাবে
+  $('memberState').innerHTML = `<span class="status">${safe(statusName(m.status))}</span>`;
   if (m.status !== 'approved') {
+    $('applicationStatusPanel').hidden = false;
     $('memberArea').hidden = true;
     return;
   }
-
   $('memberArea').hidden = false;
   $('memberPortalNav').hidden = false;
   await renderMember(m);
