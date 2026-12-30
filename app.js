@@ -1736,14 +1736,15 @@ function renderMemberList() {
 
   $('memberList').innerHTML = filtered.length
     ? filtered.map(m => `
-      <div class="profilebox">
+      <div class="profilebox" data-member-card="${safe(m.id)}">
         <b>${safe(m.fullName)}</b>
         <p>সদস্য নম্বর: ${safe(m.memberNo || 'নেই')}</p>
         <p>পদ: ${safe(organizationalRoleName(m.roleName))}</p>
         <p>ক্যাটাগরি: ${safe(categoryName(m.category || m.appliedCategory))}</p>
         <p>অবস্থা: ${safe(statusName(m.status))}</p>
-        <button class="secondary" data-select-member="${safe(m.id)}">প্রোফাইল ও ব্যবস্থাপনা</button>
-        <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
+        <button class="secondary" data-select-member="${safe(m.id)}" type="button">প্রোফাইল ও ব্যবস্থাপনা</button>
+        <button class="danger" data-trash-member="${safe(m.id)}" type="button">ট্র্যাশে পাঠান</button>
+        <div class="member-inline-management" data-member-management="${safe(m.id)}" hidden></div>
       </div>
     `).join('')
     : '<p class="empty">কোনো সদস্য পাওয়া যায়নি।</p>';
@@ -1752,8 +1753,12 @@ function renderMemberList() {
     b.onclick = async () => {
       selectedMemberId = b.dataset.selectMember;
       try {
-        await renderSelectedMember();
-        $('adminMemberChangeSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const card = b.closest('[data-member-card]');
+        const panel = card?.querySelector('[data-member-management]');
+        if (!panel) throw new Error('সদস্যের সম্পাদনা অংশ পাওয়া যায়নি।');
+        await renderSelectedMember(panel);
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (error) {
         message('সদস্যের প্রোফাইল খোলা যায়নি: ' + errorText(error), true);
       }
@@ -2000,7 +2005,7 @@ function renderMemberChangeManagement() {
     '<p class="hint">সদস্য তালিকা থেকে “প্রোফাইল ও ব্যবস্থাপনা” নির্বাচন করুন।</p>';
 }
 
-async function renderSelectedMember() {
+async function renderSelectedMember(host = $('memberChangeManagement')) {
   const m = allMembers.find(x => x.id === selectedMemberId);
   if (!m) return;
 
@@ -2009,7 +2014,7 @@ async function renderSelectedMember() {
     ...allPositions.map(p => p.roleName)
   ].filter((v, i, a) => a.indexOf(v) === i);
 
-  $('memberChangeManagement').innerHTML = `
+  host.innerHTML = `
     <div class="profilebox">
       <b>${safe(m.fullName)}</b>
       <p>বর্তমান সদস্য নম্বর: <b>${safe(m.memberNo)}</b></p>
@@ -2047,9 +2052,9 @@ async function renderSelectedMember() {
     <div id="historyList"></div>
   `;
 
-  $('saveMemberChanges').onclick = saveMemberChanges;
-  $('saveMemberNo').onclick = saveMemberNumber;
-  await renderMemberHistory(m.id);
+  host.querySelector('#saveMemberChanges').onclick = saveMemberChanges;
+  host.querySelector('#saveMemberNo').onclick = saveMemberNumber;
+  await renderMemberHistory(m.id, host.querySelector('#historyList'));
 }
 
 async function saveMemberNumber() {
@@ -2105,7 +2110,12 @@ async function saveMemberNumber() {
     message('সদস্য নম্বর সফলভাবে পরিবর্তন হয়েছে।');
     await renderAdmin();
     selectedMemberId = m.id;
-    await renderSelectedMember();
+    const card = document.querySelector('[data-member-card="' + CSS.escape(m.id) + '"]');
+    const panel = card?.querySelector('[data-member-management]');
+    if (panel) {
+      await renderSelectedMember(panel);
+      panel.hidden = false;
+    }
   } catch (e) {
     message('সদস্য নম্বর পরিবর্তন করা যায়নি: ' + errorText(e), true);
   }
@@ -2159,12 +2169,12 @@ async function saveMemberChanges() {
   }
 }
 
-async function renderMemberHistory(uid) {
+async function renderMemberHistory(uid, host = $('historyList')) {
   try {
     const q = query(collection(db, 'memberHistory'), where('uid', '==', uid));
     const snap = await getDocs(q);
 
-    $('historyList').innerHTML = snap.empty
+    host.innerHTML = snap.empty
       ? '<p class="empty">পরিবর্তনের কোনো ইতিহাস নেই।</p>'
       : snap.docs.map(d => {
         const h = d.data();
@@ -2181,7 +2191,7 @@ async function renderMemberHistory(uid) {
         `;
       }).join('');
   } catch (e) {
-    $('historyList').textContent = 'ইতিহাস দেখার অনুমতি নেই। Firestore Rules আপডেট প্রয়োজন।';
+    host.textContent = 'ইতিহাস দেখার অনুমতি নেই। Firestore Rules আপডেট প্রয়োজন।';
   }
 }
 
