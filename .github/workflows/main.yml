@@ -20,6 +20,7 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REPORTER_S_UNITY_BAGHAICHHARI }}
           channelId: live
           projectId: reporter-s-unity-baghaichhari
+          target: rub
 
       - name: Authenticate Firebase CLI for Firestore rules
         uses: google-github-actions/auth@v2
