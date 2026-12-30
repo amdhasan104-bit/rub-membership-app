@@ -56,7 +56,7 @@ beforeEach(async () => {
 
 function validApplication(uid, email) {
   return {
-    uid, fullName: 'New Member', guardianName: '', phone: '01700000000',
+    uid, fullName: 'New Member', gender: 'male', guardianName: '', phone: '01700000000',
     email, presentAddress: 'Baghaichhari', permanentAddress: '',
     birthDate: '1990-01-01', mediaName: 'Test News',
     mediaDesignation: '', workplace: '', previousOrgStatus: 'no',
@@ -69,6 +69,20 @@ function validApplication(uid, email) {
     membershipYear: 2026
   };
 }
+
+test('users can create and read only their own account profile', async () => {
+  const db = env.authenticatedContext('new-account', { email: 'account@example.com' }).firestore();
+  const account = {
+    uid: 'new-account', fullName: 'New Account', gender: 'female',
+    email: 'account@example.com', phone: '01700000000', createdAt: Timestamp.now()
+  };
+  await assertSucceeds(setDoc(doc(db, 'accounts', 'new-account'), account));
+  await assertSucceeds(getDoc(doc(db, 'accounts', 'new-account')));
+  await assertFails(getDoc(doc(db, 'accounts', 'another-account')));
+  await assertFails(updateDoc(doc(db, 'accounts', 'new-account'), { fullName: 'Changed' }));
+  await assertFails(setDoc(doc(db, 'accounts', 'wrong-email'), { ...account, uid: 'wrong-email' }));
+  await assertFails(setDoc(doc(db, 'accounts', 'invalid-gender'), { ...account, uid: 'invalid-gender', gender: 'unknown' }));
+});
 
 test('a member can submit only their own schema-valid pending application', async () => {
   const db = env.authenticatedContext('new-member', { email: 'new@example.com' }).firestore();
