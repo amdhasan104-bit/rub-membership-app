@@ -1443,7 +1443,7 @@ async function renderPending() {
   list.innerHTML = pending.length
     ? pending.map(m => `
       <div class="pending">
-        <b>${safe(m.fullName)}</b>
+        <b>${safe(m.fullName)}${m.englishName ? ` (${safe(m.englishName)})` : ""}</b>
         <p>মোবাইল: ${safe(m.phone)} · ${safe(m.email)}</p>
         <p>আবেদিত ক্যাটাগরি: ${safe(categoryName(m.appliedCategory))}</p>
         <p>পিতা/স্বামী: ${safe(m.guardianName)}</p>
