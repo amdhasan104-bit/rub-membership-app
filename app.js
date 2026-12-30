@@ -2012,7 +2012,18 @@ async function renderSelectedMember() {
   $('memberChangeManagement').innerHTML = `
     <div class="profilebox">
       <b>${safe(m.fullName)}</b>
-      <p>সদস্য নম্বর: ${safe(m.memberNo)}</p>
+      <p>বর্তমান সদস্য নম্বর: <b>${safe(m.memberNo)}</b></p>
+      <label>নতুন সদস্য নম্বর
+        <input id="newMemberNo" value="${safe(m.memberNo || '')}" maxlength="30" placeholder="যেমন: RUB-025">
+      </label>
+      <label>নম্বর পরিবর্তনের তারিখ
+        <input id="memberNoDecisionDate" type="date" value="${today()}">
+      </label>
+      <label>নম্বর পরিবর্তনের কারণ / রেজুলেশন
+        <textarea id="memberNoDecisionReference" rows="2" maxlength="500" placeholder="কেন সদস্য নম্বর পরিবর্তন করা হচ্ছে লিখুন"></textarea>
+      </label>
+      <button class="secondary" id="saveMemberNo" type="button">সদস্য নম্বর পরিবর্তন</button>
+      <hr>
       <p>বর্তমান পদ: ${safe(organizationalRoleName(m.roleName))}</p>
       <p>বর্তমান ক্যাটাগরি: ${safe(categoryName(m.category))}</p>
       <label>নতুন সাংগঠনিক পদ
@@ -2037,7 +2048,67 @@ async function renderSelectedMember() {
   `;
 
   $('saveMemberChanges').onclick = saveMemberChanges;
+  $('saveMemberNo').onclick = saveMemberNumber;
   await renderMemberHistory(m.id);
+}
+
+async function saveMemberNumber() {
+  const m = allMembers.find(x => x.id === selectedMemberId);
+  if (!m) return;
+
+  const newMemberNo = $('newMemberNo').value.trim();
+  const decisionDate = $('memberNoDecisionDate').value;
+  const decisionReference = $('memberNoDecisionReference').value.trim();
+
+  if (!newMemberNo) return message('নতুন সদস্য নম্বর লিখুন।', true);
+  if (newMemberNo.length > 30) return message('সদস্য নম্বর সর্বোচ্চ ৩০ অক্ষরের হতে পারবে।', true);
+  if (allMembers.some(x => x.id !== m.id && String(x.memberNo || '').trim().toLowerCase() === newMemberNo.toLowerCase())) {
+    return message('এই সদস্য নম্বরটি অন্য একজন সদস্যের আছে। অন্য নম্বর দিন।', true);
+  }
+  if (newMemberNo === String(m.memberNo || '').trim()) {
+    return message('নতুন সদস্য নম্বরটি আগের নম্বরের মতোই।', true);
+  }
+  if (!decisionReference) return message('নম্বর পরিবর্তনের কারণ বা রেজুলেশন লিখুন।', true);
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'members', m.id), {
+      memberNo: newMemberNo,
+      lastChangeAt: serverTimestamp(),
+      lastChangedBy: auth.currentUser.uid
+    });
+    batch.set(doc(db, 'memberDirectory', m.id), {
+      uid: m.id,
+      fullName: m.fullName || '',
+      memberNo: newMemberNo,
+      category: m.category || '',
+      roleName: m.roleName || '',
+      mediaName: m.mediaName || '',
+      active: m.status === 'approved' && !m.deletedAt,
+      updatedAt: serverTimestamp(),
+      updatedBy: auth.currentUser.uid
+    });
+    const historyRef = doc(collection(db, 'memberHistory'));
+    batch.set(historyRef, {
+      uid: m.id,
+      type: 'memberNo',
+      memberName: m.fullName || '',
+      oldMemberNo: m.memberNo || '',
+      newMemberNo,
+      decisionDate,
+      decisionReference,
+      changedBy: auth.currentUser.uid,
+      changedAt: serverTimestamp()
+    });
+    await batch.commit();
+
+    message('সদস্য নম্বর সফলভাবে পরিবর্তন হয়েছে।');
+    await renderAdmin();
+    selectedMemberId = m.id;
+    await renderSelectedMember();
+  } catch (e) {
+    message('সদস্য নম্বর পরিবর্তন করা যায়নি: ' + errorText(e), true);
+  }
 }
 
 async function saveMemberChanges() {
@@ -2100,8 +2171,9 @@ async function renderMemberHistory(uid) {
         return `
           <div class="profilebox">
             <b>পরিবর্তনের ইতিহাস</b>
-            <p>আগের পদ: ${safe(h.oldRole || 'নেই')} → নতুন পদ: ${safe(h.newRole || 'নেই')}</p>
-            <p>আগের ক্যাটাগরি: ${safe(categoryName(h.oldCategory))} → নতুন ক্যাটাগরি: ${safe(categoryName(h.newCategory))}</p>
+            ${h.type === 'memberNo'
+              ? '<p>আগের সদস্য নম্বর: ' + safe(h.oldMemberNo || 'নেই') + ' → নতুন সদস্য নম্বর: ' + safe(h.newMemberNo || 'নেই') + '</p>'
+              : '<p>আগের পদ: ' + safe(h.oldRole || 'নেই') + ' → নতুন পদ: ' + safe(h.newRole || 'নেই') + '</p><p>আগের ক্যাটাগরি: ' + safe(categoryName(h.oldCategory)) + ' → নতুন ক্যাটাগরি: ' + safe(categoryName(h.newCategory)) + '</p>'}
             <p>সিদ্ধান্তের তারিখ: ${safe(h.decisionDate || '')}</p>
             <p>রেজুলেশন: ${safe(h.decisionReference || '')}</p>
             <p>সংরক্ষণের তারিখ: ${safe(dateValue(h.changedAt))}</p>

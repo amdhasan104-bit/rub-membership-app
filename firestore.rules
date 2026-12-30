@@ -327,8 +327,8 @@ service cloud.firestore {
       allow create: if admin()
         && request.resource.data.keys().hasOnly([
           'uid', 'type', 'memberName', 'oldRole', 'newRole',
-          'oldCategory', 'newCategory', 'decisionDate',
-          'decisionReference', 'changedBy', 'changedAt'
+          'oldCategory', 'newCategory', 'oldMemberNo', 'newMemberNo',
+          'decisionDate', 'decisionReference', 'changedBy', 'changedAt'
         ])
         && request.resource.data.uid is string
         && request.resource.data.changedBy == request.auth.uid
