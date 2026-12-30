@@ -614,6 +614,25 @@ async function renderUser(user) {
   const m = currentMember;
   $('welcome').textContent = 'স্বাগতম, ' + (m.fullName || '');
   $('memberState').innerHTML = `<span class="status">${safe(statusName(m.status))}</span>`;
+  if (m.status === 'rejected') {
+    $('memberState').textContent = 'আপনার আগের আবেদনটি প্রত্যাখ্যাত হয়েছে। একই অ্যাকাউন্টে লগইন করে সংশোধিত আবেদন আবার জমা দিতে পারবেন।';
+    $('pendingApplicationPanel').hidden = false;
+    $('applicationStatusPanel').hidden = true;
+    const accountSnap = await getDoc(doc(db, 'accounts', user.uid));
+    if (accountSnap.exists()) {
+      const account = accountSnap.data();
+      $('fullName').value = account.fullName || m.fullName || '';
+      $('gender').value = account.gender || m.gender || '';
+      $('email').value = account.email || user.email || '';
+      $('phone').value = account.phone || m.phone || '';
+      $('fullName').readOnly = true;
+      $('gender').disabled = true;
+      $('email').readOnly = true;
+      $('phone').readOnly = true;
+    }
+    applyPortalPageFromUrl();
+    return;
+  }
   if (m.status !== 'approved') {
     $('applicationStatusPanel').hidden = false;
     $('memberArea').hidden = true;
