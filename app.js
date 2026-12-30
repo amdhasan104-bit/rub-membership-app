@@ -309,6 +309,7 @@ $('createAccountForm').addEventListener('submit', async e => {
       uid: cred.user.uid, fullName: name, gender, email, phone, createdAt: serverTimestamp()
     });
     $('createAccountForm').reset();
+    await renderUser(cred.user);
     message('অ্যাকাউন্ট তৈরি হয়েছে। এখন সদস্যপদের আবেদন ফরম পূরণ করুন।');
   } catch (err) {
     message(errorText(err), true);
