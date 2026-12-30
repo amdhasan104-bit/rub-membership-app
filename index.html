@@ -143,6 +143,19 @@
       <label>পূর্বের সংগঠনের নাম ও পদবি
         <textarea id="previousOrgDetails" rows="2" maxlength="500"></textarea>
       </label>
+      <label>আপনি কি প্রতিষ্ঠাতা সদস্য? *
+        <select id="isFounder" required><option value="">নির্বাচন করুন</option><option value="yes">হ্যাঁ</option><option value="no">না</option></select>
+      </label>
+      <label id="foundingPositionField" hidden>প্রতিষ্ঠাকালীন পদবি *
+        <select id="foundingPosition">
+          <option value="">পদবি নির্বাচন করুন</option>
+          <option value="সভাপতি">সভাপতি</option><option value="সহ-সভাপতি">সহ-সভাপতি</option>
+          <option value="সাধারণ সম্পাদক">সাধারণ সম্পাদক</option><option value="যুগ্ম সাধারণ সম্পাদক">যুগ্ম সাধারণ সম্পাদক</option>
+          <option value="সাংগঠনিক সম্পাদক">সাংগঠনিক সম্পাদক</option><option value="অর্থ সম্পাদক">অর্থ সম্পাদক</option>
+          <option value="দপ্তর সম্পাদক">দপ্তর সম্পাদক</option><option value="প্রচার সম্পাদক">প্রচার সম্পাদক</option>
+          <option value="কার্যনির্বাহী সদস্য">কার্যনির্বাহী সদস্য</option>
+        </select>
+      </label>
     </div>
 
     <section class="formsection">
