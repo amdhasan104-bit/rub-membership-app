@@ -235,7 +235,13 @@ service cloud.firestore {
 
       allow read: if admin() || (signedIn() && request.auth.uid == uid);
 
-      allow update: if admin() && (
+      allow update: if (
+        signedIn()
+        && request.auth.uid == uid
+        && resource.data.status == 'rejected'
+        && resource.data.get('deletedAt', null) == null
+        && validMemberApplication(uid)
+      ) || (admin() && (
         resource.data.get('deletedAt', null) == null
           ? (
               request.resource.data.get('deletedAt', null) == null
@@ -243,7 +249,7 @@ service cloud.firestore {
                 : validTrashUpdate()
             )
           : validRestore()
-      );
+      ));
 
       // A trashed member can be permanently removed only after the 24-hour restore window.
       allow delete: if admin()
