@@ -306,6 +306,14 @@ $('loginForm').addEventListener('submit', async e => {
   }
 });
 
+// Founder designation is required only when the applicant selects yes.
+$('isFounder').addEventListener('change', () => {
+  const selected = $('isFounder').value === 'yes';
+  $('foundingPositionField').hidden = !selected;
+  $('foundingPosition').required = selected;
+  if (!selected) $('foundingPosition').value = '';
+});
+
 // Word count
 $('motivation').addEventListener('input', () => {
   $('wordCount').textContent =
@@ -354,6 +362,10 @@ $('registerForm').addEventListener('submit', async e => {
   if (countWords(motivation) < 1 || countWords(motivation) > 500) return message('সদস্য হওয়ার কারণ ১ থেকে ৫০০ শব্দের মধ্যে লিখুন।', true);
   if (!$('docsReady').checked) return message('কাগজপত্র জমা দেওয়ার সম্মতি দিন।', true);
   if (!$('category').value) return message('সদস্য ক্যাটাগরি নির্বাচন করুন।', true);
+  const isFounder = $('isFounder').value;
+  const foundingPosition = $('foundingPosition').value;
+  if (!['yes', 'no'].includes(isFounder)) return message('প্রতিষ্ঠাতা সদস্য কিনা নির্বাচন করুন।', true);
+  if (isFounder === 'yes' && !foundingPosition) return message('প্রতিষ্ঠাকালীন পদবি নির্বাচন করুন।', true);
   try {
     message('সদস্যপদের আবেদন জমা হচ্ছে, অপেক্ষা করুন।');
     const accountSnap = await getDoc(doc(db, 'accounts', user.uid));
@@ -382,6 +394,8 @@ $('registerForm').addEventListener('submit', async e => {
       workplace: $('workplace').value.trim(),
       previousOrgStatus: $('previousOrgStatus').value,
       previousOrgDetails: $('previousOrgDetails').value.trim(),
+      isFounder: isFounder === 'yes',
+      foundingPosition: isFounder === 'yes' ? foundingPosition : '',
       motivation,
       appliedCategory: $('category').value,
       category: null, role: 'member', roleName: '', monthlyDues: null,
@@ -1540,6 +1554,14 @@ async function approve(uid) {
       approvedBy: auth.currentUser.uid
     });
 
+    if (m.isFounder === true && m.foundingPosition) {
+      const linkedCommittee = committeeMembers.find(c => c.committeeType === 'executive' && String(c.name || '').trim() === String(m.fullName || '').trim());
+      if (linkedCommittee) batch.update(doc(db, 'committeeMembers', linkedCommittee.id), {
+        isFounder: true, foundingPosition: m.foundingPosition,
+        updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid
+      });
+    }
+
     batch.set(doc(db, 'memberHistory', uid + '_initial'), {
       uid,
       type: 'approval',
@@ -2265,7 +2287,7 @@ async function loadPublicCommittee() {
     const renderCards = members => members.map(m => `
       <article class="committee-card">
         ${m.committeePhoto ? '<img class="committee-member-photo" src="' + safe(m.committeePhoto) + '" alt="' + safe(m.name) + ' এর ছবি">' : '<div class="committee-member-photo placeholder">ছবি</div>'}
-        <div><b>${safe(m.name)}</b><p class="committee-position">${safe(m.position)}</p>
+        <div><b>${safe(m.name)}</b><p class="committee-position">${safe(m.isFounder && m.foundingPosition ? 'প্রতিষ্ঠাতা ' + m.foundingPosition : m.position)}</p>
         ${m.mediaName ? '<p>গণমাধ্যম: ' + safe(m.mediaName) + '</p>' : ''}</div>
       </article>`).join('');
     const renderRow = (members, cls) => members.length ? `
@@ -2380,9 +2402,13 @@ async function saveCommitteeMember() {
     const userId = auth.currentUser.uid;
     const oldMember = id ? committeeMembers.find(m => m.id === id) : null;
     const committeePhoto = photoFile ? await compressHomepagePhoto(photoFile) : (oldMember?.committeePhoto || '');
+    const linkedMember = allMembers.find(member => member.status === 'approved' && String(member.fullName || '').trim() === name);
+    const founderFields = linkedMember?.isFounder === true && linkedMember.foundingPosition
+      ? { isFounder: true, foundingPosition: linkedMember.foundingPosition }
+      : { isFounder: false, foundingPosition: '' };
     if (id) {
       batch.update(doc(db, 'committeeMembers', id), {
-        committeeType, name, position, mediaName, sortOrder, committeePhoto,
+        committeeType, name, position, mediaName, sortOrder, committeePhoto, ...founderFields,
         updatedAt: now, updatedBy: userId
       });
       if (Object.prototype.hasOwnProperty.call(committeeContacts, id)) {
@@ -2397,7 +2423,7 @@ async function saveCommitteeMember() {
     } else {
       const memberRef = doc(collection(db, 'committeeMembers'));
       batch.set(memberRef, {
-        committeeType, name, position, mediaName, sortOrder, committeePhoto,
+        committeeType, name, position, mediaName, sortOrder, committeePhoto, ...founderFields,
         active: true, createdAt: now, createdBy: userId
       });
       batch.set(doc(db, 'committeeContacts', memberRef.id), {
