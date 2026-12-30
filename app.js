@@ -401,7 +401,7 @@ $('registerForm').addEventListener('submit', async e => {
       category: null, role: 'member', roleName: '', monthlyDues: null,
       documents: { submissionMethod: 'in_person', verified: false, nidCopy: $('docNid').checked, photo: $('docPhoto').checked, pressProof: $('docPress').checked, recommendingMember: $('docReference').checked },
       reference: { name: $('refName').value.trim(), designation: $('refDesignation').value.trim(), address: $('refAddress').value.trim(), phone: $('refPhone').value.trim(), signature: $('refSignature').value.trim() },
-      status: 'pending', memberNo: null, createdAt: serverTimestamp(), membershipYear: currentYear()
+      status: 'pending', memberNo: null, proposedMemberNo: $('proposedMemberNo').value.trim().toUpperCase(), createdAt: serverTimestamp(), membershipYear: currentYear()
     });
     $('pendingApplicationPanel').hidden = true;
     $('applicationStatusPanel').hidden = false;
@@ -1446,6 +1446,7 @@ async function renderPending() {
         <b>${safe(m.fullName)}</b>
         <p>মোবাইল: ${safe(m.phone)} · ${safe(m.email)}</p>
         <p>আবেদিত ক্যাটাগরি: ${safe(categoryName(m.appliedCategory))}</p>
+      <label>প্রস্তাবিত সদস্য নম্বর <input data-proposed-member-no="${safe(m.id)}" value="${safe(m.proposedMemberNo || '')}" maxlength="30" placeholder="RUB-001"></label>
         <p>পিতা/স্বামী: ${safe(m.guardianName)}</p>
         <p>জন্ম তারিখ: ${safe(m.birthDate)}</p>
         <p>গণমাধ্যম: ${safe(m.mediaName)} — ${safe(m.mediaDesignation)}</p>
@@ -1469,6 +1470,7 @@ async function renderPending() {
           <label>সভাপতির স্বাক্ষর<input data-member-office="presidentSignature" data-member-id="${safe(m.id)}" value="${safe(m.officePresidentSignature || '')}"></label>
         </div>
         <button class="secondary" type="button" data-member-office-save="${safe(m.id)}">অফিসের তথ্য সংরক্ষণ</button>
+        <button class="secondary" type="button" data-save-proposed-member-no="${safe(m.id)}">প্রস্তাবিত নম্বর সংরক্ষণ</button>
         <button class="primary" data-approve="${safe(m.id)}">অনুমোদন</button>
         <button class="secondary" data-reject="${safe(m.id)}">প্রত্যাখ্যান</button>
         <button class="danger" data-trash-member="${safe(m.id)}">ট্র্যাশে পাঠান</button>
@@ -1478,6 +1480,9 @@ async function renderPending() {
 
   list.querySelectorAll('[data-member-office-save]').forEach(b => {
     b.onclick = () => saveMemberOfficeReview(b.dataset.memberOfficeSave);
+  });
+  list.querySelectorAll('[data-save-proposed-member-no]').forEach(b => {
+    b.onclick = () => saveProposedMemberNo(b.dataset.saveProposedMemberNo);
   });
   list.querySelectorAll('[data-approve]').forEach(b => {
     b.onclick = () => approve(b.dataset.approve);
@@ -1529,6 +1534,21 @@ async function saveMemberOfficeReview(uid) {
   }
 }
 
+async function saveProposedMemberNo(uid) {
+  try {
+    if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
+    const input = document.querySelector('[data-proposed-member-no="' + uid + '"]');
+    const proposedMemberNo = String(input?.value || '').trim().toUpperCase();
+    if (!/^RUB-\d{3,}$/.test(proposedMemberNo)) throw new Error('সদস্য নম্বর RUB-001 ফরম্যাটে লিখুন।');
+    if (allMembers.some(x => x.id !== uid && [x.memberNo, x.proposedMemberNo].some(n => String(n || '').trim().toUpperCase() === proposedMemberNo))) {
+      throw new Error('এই নম্বরটি অন্য সদস্য বা আবেদনে রয়েছে।');
+    }
+    await updateDoc(doc(db, 'members', uid), { proposedMemberNo, proposedMemberNoCheckedBy: auth.currentUser.uid, proposedMemberNoCheckedAt: serverTimestamp() });
+    message('প্রস্তাবিত সদস্য নম্বর সংরক্ষিত হয়েছে।');
+    await renderAdmin();
+  } catch (e) { message(errorText(e), true); }
+}
+
 async function approve(uid) {
   try {
     if (!await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
@@ -1536,8 +1556,11 @@ async function approve(uid) {
     const m = allMembers.find(x => x.id === uid);
     if (!m || m.status !== 'pending') throw new Error('আবেদনটি আর অপেক্ষমাণ নেই।');
 
-    const approvedCount = allMembers.filter(x => x.status === 'approved').length;
-    const memberNo = 'RUB-' + String(approvedCount + 1).padStart(3, '0');
+    const memberNo = String(m.proposedMemberNo || '').trim().toUpperCase();
+    if (!/^RUB-\d{3,}$/.test(memberNo)) throw new Error('আবেদনকারীর প্রস্তাবিত সদস্য নম্বর সঠিক নয়।');
+    if (allMembers.some(x => x.id !== uid && String(x.memberNo || x.proposedMemberNo || '').trim().toUpperCase() === memberNo)) {
+      throw new Error('এই সদস্য নম্বরটি ইতিমধ্যে ব্যবহৃত বা অন্য আবেদনে প্রস্তাবিত হয়েছে। আবেদন যাচাই করে নম্বর পরিবর্তন করুন।');
+    }
     const year = currentYear();
 
     // Commit approval and its audit record atomically.

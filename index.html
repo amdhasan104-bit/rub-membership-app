@@ -125,6 +125,10 @@
       <label>সাংবাদিকতার অভিজ্ঞতা (বছর)
         <input id="experienceYears" type="number" min="0" max="80">
       </label>
+      <label>প্রস্তাবিত সদস্য নম্বর *
+        <input id="proposedMemberNo" required maxlength="30" pattern="RUB-[0-9]{3,}" placeholder="যেমন: RUB-001" title="RUB-001 ফরম্যাটে লিখুন">
+      </label>
+      <p class="hint">আপনার পছন্দের সদস্য নম্বর লিখুন। অ্যাডমিন যাচাই করে অনুমোদন করলে নম্বরটি কার্যকর হবে।</p>
       <label>আবেদিত সদস্য ক্যাটাগরি *
         <select id="category" required>
           <option value="">নির্বাচন করুন</option>
