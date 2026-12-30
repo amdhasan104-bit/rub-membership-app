@@ -595,40 +595,14 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if admin() && (
         (settingId == 'homepage'
-          && request.resource.data.keys().hasOnly([
-            'aboutText', 'presidentName', 'presidentPhone', 'presidentPhoto',
-            'secretaryName', 'secretaryPhone', 'secretaryPhoto', 'updatedAt', 'updatedBy'
-          ])
-          && request.resource.data.aboutText is string
-          && request.resource.data.aboutText.size() <= 5000
-          && request.resource.data.presidentName is string
-          && request.resource.data.presidentName.size() <= 100
-          && request.resource.data.presidentPhone is string
-          && request.resource.data.presidentPhone.size() <= 20
-          && request.resource.data.presidentPhoto is string
-          && request.resource.data.presidentPhoto.size() <= 180000
-          && (request.resource.data.presidentPhoto == '' || request.resource.data.presidentPhoto.matches('^data:image/jpeg;base64,.*
-    match /admins/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      // Admin accounts are provisioned outside the client application.
-      allow write: if false;
-    }
-  }
-}))
-          && request.resource.data.secretaryName is string
-          && request.resource.data.secretaryName.size() <= 100
-          && request.resource.data.secretaryPhone is string
-          && request.resource.data.secretaryPhone.size() <= 20
-          && request.resource.data.secretaryPhoto is string
-          && request.resource.data.secretaryPhoto.size() <= 180000
-          && (request.resource.data.secretaryPhoto == '' || request.resource.data.secretaryPhoto.matches('^data:image/jpeg;base64,.*
-    match /admins/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      // Admin accounts are provisioned outside the client application.
-      allow write: if false;
-    }
-  }
-}))
+          && request.resource.data.keys().hasOnly(['aboutText', 'presidentName', 'presidentPhone', 'presidentPhoto', 'secretaryName', 'secretaryPhone', 'secretaryPhoto', 'updatedAt', 'updatedBy'])
+          && request.resource.data.aboutText is string && request.resource.data.aboutText.size() <= 5000
+          && request.resource.data.presidentName is string && request.resource.data.presidentName.size() <= 100
+          && request.resource.data.presidentPhone is string && request.resource.data.presidentPhone.size() <= 20
+          && request.resource.data.presidentPhoto is string && request.resource.data.presidentPhoto.size() <= 180000
+          && request.resource.data.secretaryName is string && request.resource.data.secretaryName.size() <= 100
+          && request.resource.data.secretaryPhone is string && request.resource.data.secretaryPhone.size() <= 20
+          && request.resource.data.secretaryPhoto is string && request.resource.data.secretaryPhoto.size() <= 180000
           && request.resource.data.updatedAt is timestamp
           && request.resource.data.updatedBy == request.auth.uid)
         ||
@@ -636,14 +610,6 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['signaturePhoto', 'updatedAt', 'updatedBy'])
           && request.resource.data.signaturePhoto is string
           && request.resource.data.signaturePhoto.size() <= 180000
-          && request.resource.data.signaturePhoto.matches('^data:image/jpeg;base64,.*
-    match /admins/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      // Admin accounts are provisioned outside the client application.
-      allow write: if false;
-    }
-  }
-})
           && request.resource.data.updatedAt is timestamp
           && request.resource.data.updatedBy == request.auth.uid)
       );
