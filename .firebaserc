@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "reporter-s-unity-baghaichhari"
+  },
+  "targets": {
+    "reporter-s-unity-baghaichhari": {
+      "hosting": {
+        "rub": [
+          "ru-bag"
+        ]
+      }
+    }
+  }
+}
