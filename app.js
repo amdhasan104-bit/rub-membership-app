@@ -1539,7 +1539,7 @@ async function saveProposedMemberNo(uid) {
     if (!auth.currentUser || !await isAdmin(auth.currentUser.uid)) throw new Error('এডমিন অনুমতি নেই।');
     const input = document.querySelector('[data-proposed-member-no="' + uid + '"]');
     const proposedMemberNo = String(input?.value || '').trim().toUpperCase();
-    if (!/^RUB-\\d{3,}$/.test(proposedMemberNo)) throw new Error('সদস্য নম্বর RUB-001 ফরম্যাটে লিখুন।');
+    if (!/^RUB-\d{3,}$/.test(proposedMemberNo)) throw new Error('সদস্য নম্বর RUB-001 ফরম্যাটে লিখুন।');
     if (allMembers.some(x => x.id !== uid && [x.memberNo, x.proposedMemberNo].some(n => String(n || '').trim().toUpperCase() === proposedMemberNo))) {
       throw new Error('এই নম্বরটি অন্য সদস্য বা আবেদনে রয়েছে।');
     }
@@ -1557,7 +1557,7 @@ async function approve(uid) {
     if (!m || m.status !== 'pending') throw new Error('আবেদনটি আর অপেক্ষমাণ নেই।');
 
     const memberNo = String(m.proposedMemberNo || '').trim().toUpperCase();
-    if (!/^RUB-\\d{3,}$/.test(memberNo)) throw new Error('আবেদনকারীর প্রস্তাবিত সদস্য নম্বর সঠিক নয়।');
+    if (!/^RUB-\d{3,}$/.test(memberNo)) throw new Error('আবেদনকারীর প্রস্তাবিত সদস্য নম্বর সঠিক নয়।');
     if (allMembers.some(x => x.id !== uid && String(x.memberNo || x.proposedMemberNo || '').trim().toUpperCase() === memberNo)) {
       throw new Error('এই সদস্য নম্বরটি ইতিমধ্যে ব্যবহৃত বা অন্য আবেদনে প্রস্তাবিত হয়েছে। আবেদন যাচাই করে নম্বর পরিবর্তন করুন।');
     }
